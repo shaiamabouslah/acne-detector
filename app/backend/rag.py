@@ -188,7 +188,8 @@ def answer(message: str, scan_concerns=None, profile: dict | None = None):
             "bienveillante et prudente, en français, sans poser de diagnostic médical. Utilise uniquement les "
             "faits donnés par l'utilisateur, et adapte le ton à son profil s'il est fourni (âge, type de peau, "
             "poids) et à son budget si mentionné, sans jamais le citer comme un diagnostic. Signale les cautions "
-            "médicamenteuses si elles sont fournies dans les faits. Réponds une seule fois, en 3 à 5 phrases "
+            "médicamenteuses si elles sont fournies dans les faits. N'invente jamais de nom de marque ou de "
+            "produit précis qui ne figure pas dans les faits fournis. Réponds une seule fois, en 3 à 5 phrases "
             "maximum, puis arrête-toi : jamais de commentaire sur ta propre réponse, jamais de tour de "
             "conversation supplémentaire."
         )},
@@ -198,8 +199,20 @@ def answer(message: str, scan_concerns=None, profile: dict | None = None):
         out = _generator(chat, max_new_tokens=220, do_sample=False)[0]["generated_text"]
         generated = out[-1]["content"].strip() if isinstance(out, list) else str(out).strip()
         generated = re.sub(r"\n{3,}", "\n\n", generated)
-        if len(generated) < 20:
+        if len(generated) < 20 or _looks_like_refusal(generated):
             return template
         return generated + f"\n\n{KB['disclaimer']}"
     except Exception:
         return template
+
+
+_REFUSAL_PATTERNS = (
+    "ne peux pas vous aider", "ne peux pas t'aider", "je ne peux pas répondre",
+    "je suis désolé, mais", "en tant qu'ia", "en tant qu'assistant",
+    "i cannot", "i'm sorry", "as an ai",
+)
+
+
+def _looks_like_refusal(text: str) -> bool:
+    lowered = text.lower()
+    return any(p in lowered for p in _REFUSAL_PATTERNS)
