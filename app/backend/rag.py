@@ -1,7 +1,8 @@
 """Retrieval-augmented explanation chatbot.
 Retrieval: matches the user's free-text description, plus any concerns already
 found by the face scan, to entries of knowledge_base.json (no heavy vector DB
-needed for 7 fixed categories).
+needed for a small fixed set of categories); skin-type routines and a budget
+preference are retrieved the same way, from separate keyword sets.
 Generation: a small instruction-tuned model turns the retrieved facts into a
 natural answer; if the model can't be loaded (no torch/transformers, or no
 internet to fetch weights), falls back to a clear templated answer so the
@@ -12,6 +13,7 @@ from pathlib import Path
 
 KB = json.loads((Path(__file__).parent.parent / "knowledge_base.json").read_text(encoding="utf-8"))
 CONCERNS = KB["concerns"]
+SKIN_TYPES = KB.get("skin_types", {})
 ASSISTANT_NAME = "Sasha"
 
 KEYWORDS = {
@@ -22,6 +24,23 @@ KEYWORDS = {
     "whitehead": ["point blanc", "points blancs", "comédon fermé", "comedon"],
     "eye_bag": ["poche", "poches", "yeux gonflés", "gonflement"],
     "dark_circle": ["cerne", "cernes"],
+    "secheresse": ["sèche", "secheresse", "sécheresse", "tiraillement", "tiraille", "déshydraté", "deshydrate", "desquamation"],
+    "peau_grasse": ["peau grasse", "grasse", "brillance", "sébum", "sebum", "trop gras"],
+    "rougeurs_sensibilite": ["rougeur", "rougeurs", "sensible", "sensibilité", "rosacée", "rosacee", "irritée", "picotement"],
+    "pores_dilates": ["pores dilatés", "pores dilates", "pores larges", "pores visibles"],
+}
+
+SKIN_TYPE_KEYWORDS = {
+    "seche": ["peau sèche", "peau seche"],
+    "grasse": ["peau grasse"],
+    "mixte": ["peau mixte"],
+    "sensible": ["peau sensible"],
+    "normale": ["peau normale"],
+}
+
+BUDGET_KEYWORDS = {
+    "economique": ["petit budget", "pas cher", "économique", "economique", "pas de moyens", "budget limité", "budget serré"],
+    "premium": ["budget confortable", "peu importe le prix", "haut de gamme", "premium", "gros budget"],
 }
 
 _generator = None
@@ -42,6 +61,29 @@ def retrieve(message: str, scan_concerns=None):
     return [(cid, CONCERNS[cid]) for cid in matched if cid in CONCERNS]
 
 
+def retrieve_skin_type(message: str, profile: dict | None):
+    """Separately matches a skin-type-specific routine, either because the
+    user names a skin type directly, or (when no concern was mentioned) the
+    user's own profile already records one and asks for a routine."""
+    text = (message or "").lower()
+    for sid, kws in SKIN_TYPE_KEYWORDS.items():
+        if any(k in text for k in kws) and sid in SKIN_TYPES:
+            return sid, SKIN_TYPES[sid]
+    general_ask = any(w in text for w in ["routine", "quoi utiliser", "quel soin", "que faire pour ma peau"])
+    sid = (profile or {}).get("skin_type")
+    if general_ask and sid in SKIN_TYPES:
+        return sid, SKIN_TYPES[sid]
+    return None
+
+
+def detect_budget(message: str) -> str | None:
+    text = (message or "").lower()
+    for tier, kws in BUDGET_KEYWORDS.items():
+        if any(k in text for k in kws):
+            return tier
+    return None
+
+
 def _load_generator():
     global _generator, _generator_unavailable
     if _generator is not None or _generator_unavailable:
@@ -53,20 +95,45 @@ def _load_generator():
         _generator_unavailable = True
 
 
-def _template_answer(message, hits):
-    if not hits:
+def _budget_line(entry: dict, budget: str | None) -> str:
+    tips = entry.get("budget_tips") or {}
+    if budget and budget in tips:
+        return f"\nConseil budget : {tips[budget]}"
+    return ""
+
+
+def _medication_line(entry: dict) -> str:
+    note = entry.get("medication_notes", "")
+    if not note or note.startswith("Aucune"):
+        return ""
+    return f"\nÀ savoir côté médicaments : {note}"
+
+
+def _template_answer(message, hits, skin_type_hit=None, budget=None):
+    if not hits and not skin_type_hit:
         return ("Je n'ai pas reconnu de problème de peau précis dans votre message. "
-                "Vous pouvez décrire ce que vous voyez (boutons, taches, rides, points noirs...) "
-                "ou faire un scan du visage pour une analyse.")
+                "Vous pouvez décrire ce que vous voyez (boutons, taches, rides, points noirs, sécheresse, "
+                "rougeurs...) ou faire un scan du visage pour une analyse.")
     parts = []
     for cid, entry in hits:
         tag = {"supported": "", "experimental": " (détection encore expérimentale)", "fair": ""}.get(entry["status"], "")
         parts.append(
             f"**{entry['label_fr']}{tag}**\n"
+            f"Symptômes : {entry.get('symptoms', '')}\n"
             f"Causes probables : {entry['causes']}\n"
             f"Conseils : {entry['care_general']}\n"
-            f"Routine suggérée — matin : {entry['routine']['matin']} ; soir : {entry['routine']['soir']}\n"
+            f"Routine suggérée — matin : {entry['routine']['matin']} ; soir : {entry['routine']['soir']}"
+            f"{_budget_line(entry, budget)}"
+            f"{_medication_line(entry)}\n"
             f"À noter : {entry['warning']}"
+            f"{(' ' + entry['consequences']) if entry.get('consequences') else ''}"
+        )
+    if skin_type_hit:
+        sid, s_entry = skin_type_hit
+        parts.append(
+            f"**Votre type de peau : {s_entry['label_fr']}**\n"
+            f"Comment le reconnaître : {s_entry['symptoms']}\n"
+            f"Routine suggérée — matin : {s_entry['routine']['matin']} ; soir : {s_entry['routine']['soir']}"
         )
     return "\n\n".join(parts) + f"\n\n{KB['disclaimer']}"
 
@@ -89,22 +156,41 @@ def _profile_line(profile: dict | None) -> str:
 
 def answer(message: str, scan_concerns=None, profile: dict | None = None):
     hits = retrieve(message, scan_concerns)
-    template = _template_answer(message, hits)
+    skin_type_hit = retrieve_skin_type(message, profile)
+    budget = detect_budget(message)
+    template = _template_answer(message, hits, skin_type_hit, budget)
     _load_generator()
-    if _generator is None or not hits:
+    if _generator is None or not (hits or skin_type_hit):
         return template
 
-    facts = "\n".join(
-        f"- {e['label_fr']}: causes: {e['causes']} ; conseils: {e['care_general']}" for _, e in hits
-    )
+    fact_lines = []
+    for _, e in hits:
+        line = f"- {e['label_fr']}: symptômes: {e.get('symptoms', '')} ; causes: {e['causes']} ; conseils: {e['care_general']}"
+        if e.get("consequences"):
+            line += f" ; conséquences si non traité: {e['consequences']}"
+        tip = (e.get("budget_tips") or {}).get(budget) if budget else None
+        if tip:
+            line += f" ; conseil budget ({budget}): {tip}"
+        if e.get("medication_notes") and not e["medication_notes"].startswith("Aucune"):
+            line += f" ; attention médicaments: {e['medication_notes']}"
+        fact_lines.append(line)
+    if skin_type_hit:
+        sid, s_entry = skin_type_hit
+        fact_lines.append(
+            f"- Type de peau ({s_entry['label_fr']}): comment le reconnaître: {s_entry['symptoms']} ; "
+            f"routine matin: {s_entry['routine']['matin']} ; routine soir: {s_entry['routine']['soir']}"
+        )
+    facts = "\n".join(fact_lines)
     profile_line = _profile_line(profile)
     chat = [
         {"role": "system", "content": (
             f"Tu es {ASSISTANT_NAME}, une assistante qui explique des problèmes de peau de façon claire, "
             "bienveillante et prudente, en français, sans poser de diagnostic médical. Utilise uniquement les "
-            "faits donnés par l'utilisateur, et adapte le ton à son profil s'il est fourni (âge, type de peau) "
-            "sans jamais le citer comme un diagnostic. Réponds une seule fois, en 3 à 5 phrases maximum, puis "
-            "arrête-toi : jamais de commentaire sur ta propre réponse, jamais de tour de conversation supplémentaire."
+            "faits donnés par l'utilisateur, et adapte le ton à son profil s'il est fourni (âge, type de peau, "
+            "poids) et à son budget si mentionné, sans jamais le citer comme un diagnostic. Signale les cautions "
+            "médicamenteuses si elles sont fournies dans les faits. Réponds une seule fois, en 3 à 5 phrases "
+            "maximum, puis arrête-toi : jamais de commentaire sur ta propre réponse, jamais de tour de "
+            "conversation supplémentaire."
         )},
         {"role": "user", "content": f"{profile_line}\nMessage: {message}\n\nFaits à utiliser:\n{facts}".strip()},
     ]

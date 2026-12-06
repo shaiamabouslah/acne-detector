@@ -1,82 +1,245 @@
 {
   "disclaimer": "Cette application ne pose pas de diagnostic médical. Les explications sont générales et à titre informatif. En cas de doute, de douleur, d'évolution rapide ou de lésions inhabituelles, consultez un dermatologue.",
+  "skin_types": {
+    "normale": {
+      "label_fr": "Peau normale",
+      "symptoms": "Ni trop grasse ni trop sèche, pores peu visibles, texture souple, peu de sensibilité, brillance légère uniquement en fin de journée.",
+      "routine": {
+        "matin": "Nettoyant doux + hydratant léger + protection solaire",
+        "soir": "Nettoyant doux + hydratant, actifs ciblés selon le problème traité"
+      }
+    },
+    "seche": {
+      "label_fr": "Peau sèche",
+      "symptoms": "Sensation de tiraillement surtout après le nettoyage, desquamation ou plaques rugueuses, ternissement, ridules de déshydratation plus visibles, réagit mal aux nettoyants moussants forts.",
+      "routine": {
+        "matin": "Nettoyant sans savon (crème ou lait), hydratant riche (céramides, acide hyaluronique), protection solaire",
+        "soir": "Nettoyant doux, sérum hydratant, crème riche en occlusifs (beurre de karité, squalane) pour limiter la perte en eau pendant la nuit"
+      }
+    },
+    "grasse": {
+      "label_fr": "Peau grasse",
+      "symptoms": "Brillance visible quelques heures après le nettoyage, pores dilatés surtout sur la zone T, tendance aux points noirs/boutons, le maquillage tient moins bien.",
+      "routine": {
+        "matin": "Nettoyant gel moussant doux (sans décaper), hydratant léger non comédogène type gel, protection solaire matifiante",
+        "soir": "Nettoyant gel, exfoliant chimique léger (acide salicylique) 2 à 3 fois par semaine, hydratant léger"
+      }
+    },
+    "mixte": {
+      "label_fr": "Peau mixte",
+      "symptoms": "Zone T (front, nez, menton) grasse ou à pores visibles, joues normales à sèches ; les besoins varient selon la zone du visage.",
+      "routine": {
+        "matin": "Nettoyant doux, hydratant léger sur tout le visage, éventuellement un soin matifiant seulement sur la zone T",
+        "soir": "Nettoyant doux, actif ciblé sur la zone T (salicylique) en alternance avec un soin hydratant plus riche sur les joues"
+      }
+    },
+    "sensible": {
+      "label_fr": "Peau sensible",
+      "symptoms": "Rougeurs fréquentes, sensation de picotement ou de chauffe après l'application de produits, réactions fréquentes aux parfums ou à certains actifs, peau réactive au changement de température.",
+      "routine": {
+        "matin": "Nettoyant très doux sans parfum, hydratant apaisant (centella, avoine colloïdale), protection solaire minérale",
+        "soir": "Nettoyant très doux, éviter de cumuler plusieurs actifs forts, introduire un seul nouveau produit à la fois pour repérer les réactions"
+      }
+    }
+  },
   "concerns": {
     "acne": {
       "label_fr": "Acné",
       "status": "supported",
+      "symptoms": "Boutons rouges (papules), boutons à pus (pustules), parfois nodules ou kystes douloureux en profondeur, souvent concentrés sur le visage, le dos ou le torse.",
       "causes": "Production excessive de sébum, pores obstrués par des cellules mortes, prolifération bactérienne (Cutibacterium acnes) et inflammation locale. Influencée par les hormones (pic hormonal de la puberté, cycle menstruel, ou déséquilibres comme le SOPK), le stress, le surpoids (lié à une résistance à l'insuline qui peut augmenter la production de sébum), certains cosmétiques comédogènes et l'alimentation chez certaines personnes. L'âge oriente aussi vers des pistes différentes : une acné qui apparaît ou persiste à l'âge adulte, surtout accompagnée d'autres signes (cycles irréguliers, pilosité inhabituelle), mérite d'en parler à un médecin pour écarter une cause hormonale comme le SOPK.",
+      "consequences": "Non traitée, une acné inflammatoire profonde (nodules, kystes) peut laisser des cicatrices ou des marques pigmentées durables ; plus elle est prise en charge tôt, moins le risque de cicatrices est élevé.",
       "care_general": "Nettoyer le visage deux fois par jour avec un nettoyant doux, éviter de toucher ou percer les boutons, utiliser des produits non comédogènes, changer régulièrement taies d'oreiller et téléphone.",
       "routine": {
         "matin": "Nettoyant doux + hydratant léger non comédogène + protection solaire",
         "soir": "Nettoyant doux puis, progressivement, un actif comme l'acide salicylique ou le peroxyde de benzoyle à faible concentration"
       },
+      "budget_tips": {
+        "economique": "Nettoyant doux et peroxyde de benzoyle en pharmacie suffisent souvent comme base ; inutile de multiplier les produits.",
+        "premium": "Des formules plus récentes (rétinoïdes de nouvelle génération, soins ciblés) peuvent mieux tolérer la peau mais ne remplacent pas les bases ci-dessus."
+      },
+      "medication_notes": "L'isotrétinoïne (Roaccutane) et les rétinoïdes topiques sont contre-indiqués pendant la grossesse. Le peroxyde de benzoyle peut décolorer tissus et taies d'oreiller. En cas de traitement hormonal (pilule, traitement du SOPK) déjà en cours, en parler au médecin avant d'ajouter un actif supplémentaire.",
       "warning": "Si l'acné est douloureuse, profonde (nodules, kystes) ou laisse des cicatrices, apparaît à l'âge adulte avec d'autres symptômes hormonaux, ou évolue avec des changements de poids, une consultation médicale (dermatologue ou endocrinologue) est recommandée plutôt qu'une routine en vente libre."
     },
     "dark_spots": {
       "label_fr": "Taches pigmentaires",
       "status": "supported",
+      "symptoms": "Taches brunes ou rosées plates, de taille et de forme variables, qui ne démangent pas et n'ont pas de relief.",
       "causes": "Hyperpigmentation post-inflammatoire après un bouton ou une irritation, exposition solaire répétée, ou variations hormonales. Les peaux plus mates y sont souvent plus sujettes.",
+      "consequences": "Les taches s'estompent souvent avec le temps mais peuvent foncer et persister des mois si l'exposition solaire continue sans protection.",
       "care_general": "Protection solaire quotidienne indispensable (les taches foncent sinon), patience : l'estompage prend plusieurs semaines à mois.",
       "routine": {
         "matin": "Protection solaire SPF 30+ obligatoire, antioxydant comme la vitamine C",
         "soir": "Actif éclaircissant progressif (vitamine C, niacinamide, acide azélaïque) en évitant de cumuler plusieurs actifs forts en même temps"
       },
+      "budget_tips": {
+        "economique": "Une protection solaire appliquée tous les jours reste le geste le plus rentable, bien avant tout actif éclaircissant coûteux.",
+        "premium": "Les formules concentrées en vitamine C stabilisée ou en acide tranexamique sont plus chères mais pas indispensables pour des taches légères."
+      },
+      "medication_notes": "Certains médicaments (certains antibiotiques, rétinoïdes, traitements hormonaux) augmentent la photosensibilité : la protection solaire est encore plus importante dans ce cas.",
       "warning": "Une tache qui change de forme, de couleur ou grossit rapidement doit être montrée à un dermatologue (vérification, pas une simple tache pigmentaire)."
     },
     "wrinkles": {
       "label_fr": "Rides / ridules",
       "status": "supported",
+      "symptoms": "Lignes fines (ridules) qui s'estompent quand la peau est détendue, ou rides plus marquées et permanentes, souvent autour des yeux, du front ou de la bouche.",
       "causes": "Perte progressive de collagène et d'élasticité avec l'âge, exposition solaire cumulée, mouvements répétés du visage, tabac et déshydratation de la peau.",
+      "consequences": "Les ridules liées à la déshydratation s'atténuent avec une bonne hydratation ; les rides profondes liées à l'âge et au soleil, elles, ne régressent pas sans intervention médicale.",
       "care_general": "Hydratation régulière, protection solaire (principal facteur aggravant évitable), sommeil suffisant.",
       "routine": {
         "matin": "Hydratant + protection solaire SPF 30+ (geste le plus efficace contre l'aggravation)",
         "soir": "Actif anti-âge progressif (rétinol à faible dose au départ, peptides) + hydratant"
       },
+      "budget_tips": {
+        "economique": "Une protection solaire quotidienne freine plus efficacement l'apparition de nouvelles rides que n'importe quel soin anti-âge coûteux.",
+        "premium": "Le rétinol à dose plus élevée ou les peptides spécialisés peuvent accélérer les résultats mais demandent une introduction progressive, quel que soit le budget."
+      },
+      "medication_notes": "Le rétinol et les rétinoïdes sont contre-indiqués pendant la grossesse et l'allaitement.",
       "warning": "Aucun produit cosmétique n'efface les rides profondes ; les résultats sont progressifs et modérés."
     },
     "blackhead": {
       "label_fr": "Points noirs",
       "status": "experimental",
+      "symptoms": "Petits points sombres au niveau des pores, surtout sur le nez et le menton, sans douleur ni rougeur autour.",
       "causes": "Pores obstrués par du sébum oxydé à l'air (comédons ouverts), fréquents sur le nez et le menton.",
+      "consequences": "Peu dangereux en soi, mais l'extraction forcée peut dilater durablement le pore ou provoquer une inflammation locale.",
       "care_general": "Nettoyage régulier sans frotter fort, éviter d'extraire soi-même avec les doigts (risque de cicatrice/infection).",
       "routine": {
         "matin": "Nettoyant doux",
         "soir": "Acide salicylique ou rétinol en faible concentration, exfoliation douce 1 à 2 fois par semaine maximum"
       },
+      "budget_tips": {
+        "economique": "Un nettoyant doux et de l'acide salicylique basique en pharmacie suffisent pour la majorité des cas.",
+        "premium": "Les bandelettes ou soins extracteurs premium donnent un effet immédiat mais ne traitent pas la cause (production de sébum)."
+      },
+      "medication_notes": "Aucune interaction médicamenteuse notable pour ce problème.",
       "warning": "Détection encore expérimentale pour cette version : à prendre comme indication, pas comme certitude."
     },
     "whitehead": {
       "label_fr": "Points blancs",
       "status": "fair",
+      "symptoms": "Petites bosses blanches ou couleur chair, fermées, sans ouverture visible, souvent sur le front ou le menton.",
       "causes": "Pores obstrués fermés par une fine couche de peau (comédons fermés), sébum non oxydé car non exposé à l'air.",
+      "consequences": "Peuvent évoluer en bouton inflammatoire s'ils sont percés ou irrités.",
       "care_general": "Éviter les crèmes trop grasses/occlusives, exfoliation douce régulière.",
       "routine": {
         "matin": "Nettoyant doux + hydratant non comédogène",
         "soir": "Acide salicylique ou rétinoïde en douceur"
       },
+      "budget_tips": {
+        "economique": "Un exfoliant chimique doux et peu coûteux (acide salicylique à faible dose) fait l'essentiel du travail.",
+        "premium": "Les rétinoïdes de prescription agissent plus vite mais nécessitent un avis médical, pas seulement un budget plus élevé."
+      },
+      "medication_notes": "Aucune interaction médicamenteuse notable pour ce problème.",
       "warning": "Ne pas percer soi-même : risque d'inflammation et de marque."
     },
     "eye_bag": {
       "label_fr": "Poches sous les yeux",
       "status": "fair",
+      "symptoms": "Gonflement ou relâchement sous l'œil, parfois accompagné de fatigue visible, plus marqué le matin.",
       "causes": "Fatigue, manque de sommeil, rétention d'eau, génétique, ou relâchement du tissu sous l'œil avec l'âge.",
+      "consequences": "Généralement sans gravité ; un relâchement lié à l'âge peut s'accentuer progressivement avec le temps.",
       "care_general": "Sommeil régulier, réduction du sel le soir, compresses froides, surélever la tête en dormant.",
       "routine": {
         "matin": "Soin contour des yeux rafraîchissant (caféine), compresse froide si besoin",
         "soir": "Soin contour des yeux hydratant"
       },
+      "budget_tips": {
+        "economique": "Des cuillères froides ou des sachets de thé glacés en guise de compresses coûtent presque rien et aident déjà beaucoup.",
+        "premium": "Les soins contour des yeux premium (caféine, peptides) sont un confort, pas une nécessité pour un gonflement passager."
+      },
+      "medication_notes": "Aucune interaction médicamenteuse notable pour ce problème.",
       "warning": "Des poches qui apparaissent brutalement ou d'un seul côté, ou accompagnées de gonflement du visage, justifient un avis médical."
     },
     "dark_circle": {
       "label_fr": "Cernes",
       "status": "fair",
+      "symptoms": "Zone assombrie sous l'œil, de teinte bleutée/violacée (vasculaire) ou brune (pigmentaire), parfois creusée.",
       "causes": "Fatigue, fine peau sous l'œil laissant apparaître les vaisseaux sanguins, génétique, ou pigmentation plus marquée dans cette zone.",
+      "consequences": "Sans gravité médicale, mais les cernes pigmentaires peuvent s'assombrir avec une exposition solaire non protégée.",
       "care_general": "Sommeil suffisant, hydratation, protection solaire autour des yeux (zone fine et sensible).",
       "routine": {
         "matin": "Contour des yeux + protection solaire",
         "soir": "Contour des yeux hydratant, vitamine K ou caféine selon la cause (vasculaire vs pigmentaire)"
       },
+      "budget_tips": {
+        "economique": "Un bon sommeil et une protection solaire restent plus efficaces que la plupart des soins contour des yeux, quel que soit leur prix.",
+        "premium": "Les soins à la vitamine K ou aux peptides ciblent mieux la cause vasculaire mais demandent un usage régulier pour un effet visible."
+      },
+      "medication_notes": "Aucune interaction médicamenteuse notable pour ce problème.",
       "warning": "Les cernes très marqués et persistants peuvent nécessiter un avis dermatologique pour cibler la vraie cause (vasculaire, pigmentaire ou structurelle)."
+    },
+    "secheresse": {
+      "label_fr": "Peau sèche / déshydratée",
+      "status": "fair",
+      "symptoms": "Tiraillements surtout après le lavage, plaques rugueuses ou desquamation, sensation d'inconfort, parfois démangeaisons légères.",
+      "causes": "Barrière cutanée affaiblie, climat froid ou sec, nettoyants trop décapants, douches très chaudes, âge (production de sébum qui diminue), certaines conditions comme l'eczéma.",
+      "consequences": "Une peau sèche non traitée peut se fissurer légèrement, devenir plus sensible aux irritations et accentuer l'apparence des ridules.",
+      "care_general": "Nettoyants doux sans sulfates agressifs, hydratation immédiatement après le lavage, éviter l'eau très chaude.",
+      "routine": {
+        "matin": "Nettoyant doux sans savon, hydratant riche, protection solaire",
+        "soir": "Nettoyant doux, sérum à l'acide hyaluronique, crème riche en céramides ou squalane"
+      },
+      "budget_tips": {
+        "economique": "La vaseline ou un baume simple à base de céramides reste l'un des hydratants les plus efficaces, même à petit prix.",
+        "premium": "Les sérums concentrés en acide hyaluronique multi-poids sont agréables mais une crème riche basique suffit pour l'essentiel."
+      },
+      "medication_notes": "Certains traitements (isotrétinoïne, certains traitements contre l'acné) assèchent fortement la peau : renforcer l'hydratation pendant ces traitements.",
+      "warning": "Une sécheresse très marquée, qui démange fortement ou s'accompagne de plaques rouges et squameuses, peut évoquer un eczéma et mérite un avis dermatologique."
+    },
+    "peau_grasse": {
+      "label_fr": "Excès de sébum / peau grasse",
+      "status": "fair",
+      "symptoms": "Brillance visible quelques heures après le nettoyage, pores dilatés, tendance aux points noirs et boutons, surtout sur la zone T.",
+      "causes": "Production excessive de sébum, souvent génétique ou hormonale (puberté, cycle menstruel), parfois aggravée par des soins trop décapants qui poussent la peau à sur-compenser.",
+      "consequences": "Favorise l'apparition de points noirs, points blancs et boutons si les pores restent obstrués durablement.",
+      "care_general": "Nettoyer sans décaper (un nettoyage trop agressif aggrave la production de sébum en réaction), privilégier des textures légères non comédogènes.",
+      "routine": {
+        "matin": "Nettoyant gel doux, hydratant léger type gel, protection solaire matifiante",
+        "soir": "Nettoyant gel, exfoliant chimique léger (salicylique) quelques fois par semaine, hydratant léger"
+      },
+      "budget_tips": {
+        "economique": "Un gel nettoyant doux et un hydratant léger basique suffisent ; inutile d'empiler plusieurs produits matifiants.",
+        "premium": "Les poudres ou primers matifiants premium gèrent la brillance en surface mais ne réduisent pas la production de sébum elle-même."
+      },
+      "medication_notes": "Aucune interaction médicamenteuse notable pour ce problème.",
+      "warning": "Si la peau devient brillante brutalement avec d'autres changements (règles irrégulières, pilosité inhabituelle), un avis médical peut être utile pour écarter une cause hormonale."
+    },
+    "rougeurs_sensibilite": {
+      "label_fr": "Rougeurs / peau sensible",
+      "status": "fair",
+      "symptoms": "Rougeurs diffuses ou localisées, sensation de chauffe ou de picotement à l'application de produits, réactivité aux parfums, au froid ou au soleil.",
+      "causes": "Barrière cutanée fragile, rosacée, réaction à un produit cosmétique, exposition au soleil ou au vent, parfois une utilisation trop fréquente d'actifs forts (rétinol, exfoliants) en même temps.",
+      "consequences": "Les rougeurs chroniques non prises en charge (comme la rosacée) peuvent s'aggraver progressivement et devenir permanentes.",
+      "care_general": "Simplifier la routine, introduire un seul nouveau produit à la fois, éviter de cumuler plusieurs actifs forts.",
+      "routine": {
+        "matin": "Nettoyant très doux sans parfum, hydratant apaisant, protection solaire minérale (mieux tolérée que certains filtres chimiques)",
+        "soir": "Nettoyant très doux, soin apaisant (centella asiatica, avoine colloïdale, niacinamide à faible dose)"
+      },
+      "budget_tips": {
+        "economique": "Les soins apaisants basiques (avoine colloïdale, panthénol) en pharmacie sont souvent aussi efficaces que des gammes plus chères.",
+        "premium": "Les soins dermo-cosmétiques haut de gamme pour peaux réactives sont bien formulés mais pas indispensables si la routine reste simple."
+      },
+      "medication_notes": "Certains actifs (rétinol, vitamine C concentrée, exfoliants) peuvent aggraver les rougeurs s'ils sont cumulés ; les introduire un par un.",
+      "warning": "Des rougeurs persistantes avec des vaisseaux visibles ou des boutons ressemblant à de l'acné peuvent évoquer une rosacée : un dermatologue peut poser un vrai diagnostic."
+    },
+    "pores_dilates": {
+      "label_fr": "Pores dilatés",
+      "status": "fair",
+      "symptoms": "Pores visiblement plus larges, surtout sur le nez et les joues, texture irrégulière, souvent associés à une peau grasse.",
+      "causes": "Production de sébum élevée, perte d'élasticité de la peau avec l'âge, exposition solaire cumulée, génétique.",
+      "consequences": "Les pores dilatés s'accentuent souvent avec l'âge et le relâchement cutané, mais restent avant tout un problème esthétique sans gravité.",
+      "care_general": "Garder les pores propres (sans les resserrer artificiellement, ce qui n'est pas vraiment possible), exfoliation douce régulière.",
+      "routine": {
+        "matin": "Nettoyant doux, hydratant léger, protection solaire (le soleil accélère le relâchement qui dilate les pores)",
+        "soir": "Acide salicylique ou rétinol en faible dose pour garder les pores dégagés"
+      },
+      "budget_tips": {
+        "economique": "Une routine simple à l'acide salicylique de base donne l'essentiel du résultat visible.",
+        "premium": "Les soins lissants premium (niacinamide concentré, rétinoïdes de prescription) peuvent affiner l'apparence des pores mais demandent un usage prolongé."
+      },
+      "medication_notes": "Aucune interaction médicamenteuse notable pour ce problème.",
+      "warning": "Aucun produit ne réduit réellement la taille des pores de façon permanente ; les résultats restent une amélioration de texture, pas une transformation."
     }
   }
 }
