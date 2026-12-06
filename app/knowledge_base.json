@@ -1,0 +1,82 @@
+{
+  "disclaimer": "Cette application ne pose pas de diagnostic médical. Les explications sont générales et à titre informatif. En cas de doute, de douleur, d'évolution rapide ou de lésions inhabituelles, consultez un dermatologue.",
+  "concerns": {
+    "acne": {
+      "label_fr": "Acné",
+      "status": "supported",
+      "causes": "Production excessive de sébum, pores obstrués par des cellules mortes, prolifération bactérienne (Cutibacterium acnes) et inflammation locale. Influencée par les hormones (pic hormonal de la puberté, cycle menstruel, ou déséquilibres comme le SOPK), le stress, le surpoids (lié à une résistance à l'insuline qui peut augmenter la production de sébum), certains cosmétiques comédogènes et l'alimentation chez certaines personnes. L'âge oriente aussi vers des pistes différentes : une acné qui apparaît ou persiste à l'âge adulte, surtout accompagnée d'autres signes (cycles irréguliers, pilosité inhabituelle), mérite d'en parler à un médecin pour écarter une cause hormonale comme le SOPK.",
+      "care_general": "Nettoyer le visage deux fois par jour avec un nettoyant doux, éviter de toucher ou percer les boutons, utiliser des produits non comédogènes, changer régulièrement taies d'oreiller et téléphone.",
+      "routine": {
+        "matin": "Nettoyant doux + hydratant léger non comédogène + protection solaire",
+        "soir": "Nettoyant doux puis, progressivement, un actif comme l'acide salicylique ou le peroxyde de benzoyle à faible concentration"
+      },
+      "warning": "Si l'acné est douloureuse, profonde (nodules, kystes) ou laisse des cicatrices, apparaît à l'âge adulte avec d'autres symptômes hormonaux, ou évolue avec des changements de poids, une consultation médicale (dermatologue ou endocrinologue) est recommandée plutôt qu'une routine en vente libre."
+    },
+    "dark_spots": {
+      "label_fr": "Taches pigmentaires",
+      "status": "supported",
+      "causes": "Hyperpigmentation post-inflammatoire après un bouton ou une irritation, exposition solaire répétée, ou variations hormonales. Les peaux plus mates y sont souvent plus sujettes.",
+      "care_general": "Protection solaire quotidienne indispensable (les taches foncent sinon), patience : l'estompage prend plusieurs semaines à mois.",
+      "routine": {
+        "matin": "Protection solaire SPF 30+ obligatoire, antioxydant comme la vitamine C",
+        "soir": "Actif éclaircissant progressif (vitamine C, niacinamide, acide azélaïque) en évitant de cumuler plusieurs actifs forts en même temps"
+      },
+      "warning": "Une tache qui change de forme, de couleur ou grossit rapidement doit être montrée à un dermatologue (vérification, pas une simple tache pigmentaire)."
+    },
+    "wrinkles": {
+      "label_fr": "Rides / ridules",
+      "status": "supported",
+      "causes": "Perte progressive de collagène et d'élasticité avec l'âge, exposition solaire cumulée, mouvements répétés du visage, tabac et déshydratation de la peau.",
+      "care_general": "Hydratation régulière, protection solaire (principal facteur aggravant évitable), sommeil suffisant.",
+      "routine": {
+        "matin": "Hydratant + protection solaire SPF 30+ (geste le plus efficace contre l'aggravation)",
+        "soir": "Actif anti-âge progressif (rétinol à faible dose au départ, peptides) + hydratant"
+      },
+      "warning": "Aucun produit cosmétique n'efface les rides profondes ; les résultats sont progressifs et modérés."
+    },
+    "blackhead": {
+      "label_fr": "Points noirs",
+      "status": "experimental",
+      "causes": "Pores obstrués par du sébum oxydé à l'air (comédons ouverts), fréquents sur le nez et le menton.",
+      "care_general": "Nettoyage régulier sans frotter fort, éviter d'extraire soi-même avec les doigts (risque de cicatrice/infection).",
+      "routine": {
+        "matin": "Nettoyant doux",
+        "soir": "Acide salicylique ou rétinol en faible concentration, exfoliation douce 1 à 2 fois par semaine maximum"
+      },
+      "warning": "Détection encore expérimentale pour cette version : à prendre comme indication, pas comme certitude."
+    },
+    "whitehead": {
+      "label_fr": "Points blancs",
+      "status": "fair",
+      "causes": "Pores obstrués fermés par une fine couche de peau (comédons fermés), sébum non oxydé car non exposé à l'air.",
+      "care_general": "Éviter les crèmes trop grasses/occlusives, exfoliation douce régulière.",
+      "routine": {
+        "matin": "Nettoyant doux + hydratant non comédogène",
+        "soir": "Acide salicylique ou rétinoïde en douceur"
+      },
+      "warning": "Ne pas percer soi-même : risque d'inflammation et de marque."
+    },
+    "eye_bag": {
+      "label_fr": "Poches sous les yeux",
+      "status": "fair",
+      "causes": "Fatigue, manque de sommeil, rétention d'eau, génétique, ou relâchement du tissu sous l'œil avec l'âge.",
+      "care_general": "Sommeil régulier, réduction du sel le soir, compresses froides, surélever la tête en dormant.",
+      "routine": {
+        "matin": "Soin contour des yeux rafraîchissant (caféine), compresse froide si besoin",
+        "soir": "Soin contour des yeux hydratant"
+      },
+      "warning": "Des poches qui apparaissent brutalement ou d'un seul côté, ou accompagnées de gonflement du visage, justifient un avis médical."
+    },
+    "dark_circle": {
+      "label_fr": "Cernes",
+      "status": "fair",
+      "causes": "Fatigue, fine peau sous l'œil laissant apparaître les vaisseaux sanguins, génétique, ou pigmentation plus marquée dans cette zone.",
+      "care_general": "Sommeil suffisant, hydratation, protection solaire autour des yeux (zone fine et sensible).",
+      "routine": {
+        "matin": "Contour des yeux + protection solaire",
+        "soir": "Contour des yeux hydratant, vitamine K ou caféine selon la cause (vasculaire vs pigmentaire)"
+      },
+      "warning": "Les cernes très marqués et persistants peuvent nécessiter un avis dermatologique pour cibler la vraie cause (vasculaire, pigmentaire ou structurelle)."
+    }
+  }
+}

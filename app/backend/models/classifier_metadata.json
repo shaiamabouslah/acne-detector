@@ -1,0 +1,135 @@
+{
+ "version": "2026-12-02",
+ "input": {
+  "dtype": "uint8",
+  "layout": "NCHW RGB",
+  "size": [
+   320,
+   320
+  ],
+  "resize": "bilinear, whole image squashed to a square"
+ },
+ "concerns": [
+  "acne",
+  "comedones",
+  "enlarged_pores",
+  "wrinkles",
+  "dark_spots",
+  "eye_bags",
+  "redness",
+  "blackhead",
+  "whitehead",
+  "papule",
+  "pustule",
+  "nodule_cyst"
+ ],
+ "skin_types": [
+  "normal",
+  "oily",
+  "dry"
+ ],
+ "outputs": [
+  "concerns",
+  "skin_type"
+ ],
+ "subtype_of": {
+  "blackhead": "comedones",
+  "whitehead": "comedones",
+  "papule": "acne",
+  "pustule": "acne",
+  "nodule_cyst": "acne"
+ },
+ "selected_on_held_out_sources": "head=global,mix=0.0",
+ "supported_concerns": [
+  "acne",
+  "wrinkles",
+  "dark_spots",
+  "blackhead"
+ ],
+ "temperature": {
+  "acne": 1.2247086763381958,
+  "comedones": 1.3479928970336914,
+  "enlarged_pores": 1.010934829711914,
+  "wrinkles": 1.2644968032836914,
+  "dark_spots": 1.3055775165557861,
+  "eye_bags": 1.3917862176895142,
+  "redness": 0.9483164548873901,
+  "blackhead": 1.2644968032836914,
+  "whitehead": 0.734300434589386,
+  "papule": 1.010934829711914,
+  "pustule": 1.2644968032836914,
+  "nodule_cyst": 1.0
+ },
+ "thresholds": {
+  "acne": 0.3664206862449646,
+  "comedones": 0.2998954951763153,
+  "enlarged_pores": 0.9787757396697998,
+  "wrinkles": 0.3709254562854767,
+  "dark_spots": 0.43783095479011536,
+  "eye_bags": 0.3951457440853119,
+  "redness": 0.7975258231163025,
+  "blackhead": 0.16399937868118286,
+  "whitehead": 0.17730262875556946,
+  "papule": 0.20300565659999847,
+  "pustule": 0.8152865171432495,
+  "nodule_cyst": 0.5
+ },
+ "skin_type_temperature": 3.5500661313032067,
+ "verdict": {
+  "acne": "reliable",
+  "comedones": "reliable",
+  "enlarged_pores": "reliable",
+  "wrinkles": "reliable",
+  "dark_spots": "reliable",
+  "eye_bags": "unverified (pooled only, one source)",
+  "redness": "unverified (pooled only, one source)",
+  "blackhead": "reliable",
+  "whitehead": "unverified (pooled only, one source)",
+  "papule": "unverified (pooled only, one source)",
+  "pustule": "unverified (pooled only, one source)",
+  "nodule_cyst": "not evaluated (too few test positives or not trained)"
+ },
+ "architecture": "mobilenetv3_large_100",
+ "ensemble_members": 2,
+ "training_config": {
+  "arch": "mobilenetv3_large_100",
+  "res": 320,
+  "epochs": 8,
+  "bs": 48,
+  "lr": 0.0004,
+  "head_lr_mult": 5.0,
+  "wd": 0.02,
+  "drop": 0.2,
+  "color_norm": "none",
+  "phone_aug": true,
+  "loss": "bce",
+  "head": "global",
+  "pool_r": 4.0,
+  "mix": 0.0,
+  "ema": 0.998,
+  "sampler": true,
+  "prog_res": true,
+  "type_weight": 0.5
+ },
+ "onnx_parity_ok": true,
+ "onnx_latency_ms": 36.65187358856201,
+ "sources": {
+  "tiswan14_acne": "verify on the dataset page (conflicting statements seen)",
+  "osman_acne_yolo": "verify on the dataset page",
+  "ahmed_skin_v2": "verify on the dataset page (re-upload of scraped images, CC0 claimed)",
+  "shijo_facial_skin": "Apache 2.0 (author shijo96john); the shirinalimi copy is the same data, do not add both",
+  "mohit_ageing": "verify on the dataset page",
+  "shakya_oily_dry": "verify on the dataset page",
+  "killa92_skin_type": "verify on the dataset page"
+ },
+ "report_scope": {
+  "supported": [
+   "acne",
+   "wrinkles",
+   "dark_spots"
+  ],
+  "experimental": [
+   "blackhead"
+  ]
+ }
+}

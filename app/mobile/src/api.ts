@@ -1,0 +1,164 @@
+import { Platform } from "react-native";
+import * as SecureStore from "expo-secure-store";
+
+// localhost works for the web preview; Expo Go on a phone needs the computer's LAN IP
+// (same Wi-Fi network as the phone). Update this if your IP changes.
+export const API_BASE = Platform.OS === "web" ? "http://localhost:8000" : "http://192.168.1.13:8000";
+
+const TOKEN_KEY = "skinapp_token";
+
+// expo-secure-store has no web implementation; fall back to localStorage there.
+export async function saveToken(token: string) {
+  if (Platform.OS === "web") {
+    window.localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    await SecureStore.setItemAsync(TOKEN_KEY, token);
+  }
+}
+export async function getToken() {
+  if (Platform.OS === "web") {
+    return window.localStorage.getItem(TOKEN_KEY);
+  }
+  return SecureStore.getItemAsync(TOKEN_KEY);
+}
+export async function clearToken() {
+  if (Platform.OS === "web") {
+    window.localStorage.removeItem(TOKEN_KEY);
+  } else {
+    await SecureStore.deleteItemAsync(TOKEN_KEY);
+  }
+}
+
+// Small local-only key/value store, for state that doesn't need the backend
+// (e.g. today's routine checklist) — same web/native split as the token.
+export async function getLocal(key: string) {
+  if (Platform.OS === "web") return window.localStorage.getItem(key);
+  return SecureStore.getItemAsync(key);
+}
+export async function setLocal(key: string, value: string) {
+  if (Platform.OS === "web") {
+    window.localStorage.setItem(key, value);
+  } else {
+    await SecureStore.setItemAsync(key, value);
+  }
+}
+
+async function authHeaders(): Promise<Record<string, string>> {
+  const token = await getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function handle(res: Response) {
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(body.detail || "Une erreur est survenue.");
+  }
+  return res.json();
+}
+
+export async function register(email: string, password: string, display_name: string) {
+  const res = await fetch(`${API_BASE}/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, display_name }),
+  });
+  return handle(res);
+}
+
+export async function login(email: string, password: string) {
+  const res = await fetch(`${API_BASE}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  return handle(res);
+}
+
+export type Profile = {
+  email: string;
+  display_name: string;
+  age: number | null;
+  weight_kg: number | null;
+  skin_type: string | null;
+};
+
+export async function me(): Promise<Profile> {
+  const res = await fetch(`${API_BASE}/me`, { headers: await authHeaders() });
+  return handle(res);
+}
+
+export async function updateMe(fields: Partial<Pick<Profile, "display_name" | "age" | "weight_kg" | "skin_type">>): Promise<Profile> {
+  const res = await fetch(`${API_BASE}/me`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+    body: JSON.stringify(fields),
+  });
+  return handle(res);
+}
+
+export type Concern = {
+  id: string;
+  detected: boolean;
+  confidence: number;
+  status: string;
+  source: string;
+  boxes: number[][];
+};
+
+export async function uploadScan(uri: string): Promise<{ scan_id: number; result: Concern[] }> {
+  const form = new FormData();
+  // @ts-ignore - React Native's fetch accepts this file-like shape
+  form.append("file", { uri, name: "photo.jpg", type: "image/jpeg" });
+  const res = await fetch(`${API_BASE}/scan`, {
+    method: "POST",
+    headers: await authHeaders(),
+    body: form,
+  });
+  return handle(res);
+}
+
+export async function listScans() {
+  const res = await fetch(`${API_BASE}/scans`, { headers: await authHeaders() });
+  return handle(res);
+}
+
+export type Conversation = { id: number; title: string; created_at: string };
+
+export async function listConversations(): Promise<Conversation[]> {
+  const res = await fetch(`${API_BASE}/conversations`, { headers: await authHeaders() });
+  return handle(res);
+}
+
+export async function createConversation(): Promise<Conversation> {
+  const res = await fetch(`${API_BASE}/conversations`, { method: "POST", headers: await authHeaders() });
+  return handle(res);
+}
+
+export async function deleteConversation(id: number) {
+  const res = await fetch(`${API_BASE}/conversations/${id}`, { method: "DELETE", headers: await authHeaders() });
+  return handle(res);
+}
+
+export async function assistantInfo(): Promise<{ name: string }> {
+  const res = await fetch(`${API_BASE}/assistant-info`);
+  return handle(res);
+}
+
+export async function sendChat(message: string, conversationId?: number, scan_id?: number) {
+  const res = await fetch(`${API_BASE}/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+    body: JSON.stringify({ message, scan_id, conversation_id: conversationId }),
+  });
+  return handle(res);
+}
+
+export async function chatHistory(conversationId: number) {
+  const res = await fetch(`${API_BASE}/chat/history?conversation_id=${conversationId}`, { headers: await authHeaders() });
+  return handle(res);
+}
+
+export async function concernsScope(): Promise<Record<string, { label_fr: string; status: string }>> {
+  const res = await fetch(`${API_BASE}/concerns-scope`);
+  return handle(res);
+}

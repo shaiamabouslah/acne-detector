@@ -1,0 +1,113 @@
+{
+ "version": "2026-12-04",
+ "stage1": "skin_stage1.onnx",
+ "stage2": "skin_stage2.onnx",
+ "subtype": "skin_subtype.onnx",
+ "architecture": "yolov8s",
+ "imgsz": 960,
+ "classes": [
+  "acne",
+  "blackhead",
+  "whitehead",
+  "dark_spot",
+  "pore",
+  "wrinkle",
+  "eye_bag",
+  "redness",
+  "dark_circle"
+ ],
+ "stage1_classes": [
+  "lesion",
+  "dark_spot",
+  "pore",
+  "wrinkle",
+  "eye_bag",
+  "redness",
+  "dark_circle"
+ ],
+ "stage2_classes": [
+  "background",
+  "acne",
+  "blackhead",
+  "whitehead"
+ ],
+ "subtype_classes": [
+  "blackhead",
+  "whitehead",
+  "papule",
+  "pustule",
+  "cyst"
+ ],
+ "crop": {
+  "size": 96,
+  "pad": 0.35,
+  "min_side_px": 24
+ },
+ "thresholds": {
+  "acne": 0.075,
+  "blackhead": 0.325,
+  "whitehead": 0.1,
+  "dark_spot": 0.25,
+  "pore": 0.225,
+  "wrinkle": 0.175,
+  "eye_bag": 0.1,
+  "redness": 0.2,
+  "dark_circle": 0.3
+ },
+ "stage1_thresholds": {
+  "lesion": 0.2,
+  "dark_spot": 0.25,
+  "pore": 0.225,
+  "wrinkle": 0.175,
+  "eye_bag": 0.1,
+  "redness": 0.2,
+  "dark_circle": 0.3
+ },
+ "nms_iou": 0.6,
+ "input": "stage 1: float32 NCHW RGB 0-1, letterbox to a square (grey 114), output (1, 4+7, anchors): cx, cy, w, h in input pixels then 7 class scores. Stage 2 and subtype: float32 NCHW 96x96 RGB 0-1 crop (box grown by 35%, at least 24 px of the original image), output probabilities",
+ "final_score": "for a lesion box: stage-1 confidence x stage-2 probability of the chosen type (acne, blackhead or whitehead); other classes keep the stage-1 confidence",
+ "source_classes": {
+  "fsp": [
+   "acne",
+   "blackhead",
+   "dark_spot",
+   "eye_bag",
+   "pore",
+   "redness",
+   "whitehead",
+   "wrinkle"
+  ],
+  "spd": [
+   "acne",
+   "blackhead",
+   "dark_circle",
+   "pore",
+   "wrinkle"
+  ],
+  "rfacne": [
+   "acne",
+   "blackhead",
+   "whitehead",
+   "dark_spot"
+  ]
+ },
+ "verdict": {
+  "acne": "fair",
+  "blackhead": "fair",
+  "whitehead": "fair",
+  "dark_spot": "fair",
+  "pore": "weak",
+  "wrinkle": "weak",
+  "eye_bag": "fair",
+  "redness": "weak",
+  "dark_circle": "fair"
+ },
+ "onnx_parity_ok": true,
+ "latency_ms": {
+  "stage1": 336.2284183502197,
+  "stage2_50_crops": 185.52522659301758
+ },
+ "preset": "fast",
+ "subtype_note": "experimental, trained on close-up patches of another dataset, never scored on face photos",
+ "licence_note": "trained with ultralytics (AGPL-3.0); data CC BY 4.0 (Roboflow face-skin-problems, skin-problems-detection); subtype data: tiswan14/acne-dataset-image (Apache 2.0)"
+}

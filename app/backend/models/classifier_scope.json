@@ -1,0 +1,16 @@
+{
+  "model": "skin_model.onnx",
+  "supported": {
+    "acne": {"threshold": 0.366, "evidence": "unseen-source AUROC 0.94, external photos AUROC 0.80"},
+    "wrinkles": {"threshold": 0.371, "evidence": "unseen-source AUROC 0.96, external photos AUROC 0.70"},
+    "dark_spots": {"threshold": 0.438, "evidence": "unseen-source AUROC 0.86, external photos AUROC 0.69"}
+  },
+  "experimental": {
+    "blackhead": {"threshold": 0.164, "evidence": "unseen-source AUROC 0.93, no external labels; its parent class comedones scored only 0.57 externally"}
+  },
+  "not_reported": ["comedones", "enlarged_pores", "eye_bags", "redness", "whitehead", "papule", "pustule", "nodule_cyst", "skin_type"],
+  "known_limits": [
+    "On photos with two or more labelled concerns, about 29% of the true concerns are found.",
+    "Trained on 7 Kaggle datasets with one concern per photo mostly; not a diagnostic device."
+  ]
+}

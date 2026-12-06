@@ -1,0 +1,180 @@
+"""Loads the two exported ONNX models (face-lesion detector, concern classifier)
+and merges their outputs into one list of skin concerns per photo."""
+import json
+from pathlib import Path
+
+import numpy as np
+import onnxruntime as ort
+from PIL import Image, ImageOps
+
+MODELS_DIR = Path(__file__).parent / "models"
+DET_META = json.loads((MODELS_DIR / "detector_metadata.json").read_text())
+CLS_META = json.loads((MODELS_DIR / "classifier_metadata.json").read_text())
+CLS_SCOPE = json.loads((MODELS_DIR / "classifier_scope.json").read_text())
+
+PROV = ["CPUExecutionProvider"]
+_detector_s1 = None
+_detector_s2 = None
+_classifier = None
+
+# canonical concern id -> detector class name (None if the detector does not cover it)
+DETECTOR_TO_CANON = {
+    "acne": "acne",
+    "blackhead": "blackhead",
+    "whitehead": "whitehead",
+    "dark_spot": "dark_spots",
+    "wrinkle": "wrinkles",
+    "eye_bag": "eye_bag",
+    "dark_circle": "dark_circle",
+}
+# canonical concern id -> classifier concern name, restricted to what scope.json
+# actually vouches for (supported + experimental tiers only)
+CLASSIFIER_TO_CANON = {}
+for tier in ("supported", "experimental"):
+    for name in CLS_SCOPE[tier]:
+        CLASSIFIER_TO_CANON[name] = name  # classifier names already match canonical ids
+
+CANON_STATUS = {}
+for tier in ("supported", "experimental"):
+    for name, spec in CLS_SCOPE[tier].items():
+        CANON_STATUS[name] = tier
+for canon in DETECTOR_TO_CANON.values():
+    CANON_STATUS.setdefault(canon, "fair")
+
+ALL_CONCERNS = ["acne", "dark_spots", "wrinkles", "blackhead", "whitehead", "eye_bag", "dark_circle"]
+
+
+def _load():
+    global _detector_s1, _detector_s2, _classifier
+    if _detector_s1 is None:
+        _detector_s1 = ort.InferenceSession(str(MODELS_DIR / "skin_stage1.onnx"), providers=PROV)
+        _detector_s2 = ort.InferenceSession(str(MODELS_DIR / "skin_stage2.onnx"), providers=PROV)
+        _classifier = ort.InferenceSession(str(MODELS_DIR / "skin_model.onnx"), providers=PROV)
+
+
+def _letterbox(im, size):
+    s = size / max(im.width, im.height)
+    w, h = round(im.width * s), round(im.height * s)
+    canvas = Image.new("RGB", (size, size), (114, 114, 114))
+    px, py = (size - w) // 2, (size - h) // 2
+    canvas.paste(im.resize((w, h), Image.BILINEAR), (px, py))
+    return canvas, s, px, py
+
+
+def _iou(a, b):
+    lt = np.maximum(a[:, None, :2], b[None, :, :2])
+    rb = np.minimum(a[:, None, 2:], b[None, :, 2:])
+    inter = np.clip(rb - lt, 0, None).prod(2)
+    area = lambda x: (x[:, 2] - x[:, 0]) * (x[:, 3] - x[:, 1])
+    return inter / (area(a)[:, None] + area(b)[None] - inter + 1e-9)
+
+
+def _nms(boxes, scores, thr=0.6):
+    order, keep = scores.argsort()[::-1], []
+    while len(order):
+        i = order[0]
+        keep.append(i)
+        if len(order) == 1:
+            break
+        order = order[1:][_iou(boxes[i][None], boxes[order[1:]])[0] < thr]
+    return keep
+
+
+def _run_detector(im):
+    classes = DET_META["classes"]
+    thr9 = DET_META["thresholds"]
+    sz, pad, minside = DET_META["crop"]["size"], DET_META["crop"]["pad"], DET_META["crop"]["min_side_px"]
+    from_s1_7_to_9 = {1: 3, 2: 4, 3: 5, 4: 6, 5: 7, 6: 8}  # stage1's 7 classes -> index in the 9-class list
+
+    canvas, s, px, py = _letterbox(im, DET_META["imgsz"])
+    x = np.asarray(canvas, np.float32).transpose(2, 0, 1)[None] / 255.0
+    out = _detector_s1.run(None, {_detector_s1.get_inputs()[0].name: x})[0][0].T
+    cls, sc = out[:, 4:].argmax(1), out[:, 4:].max(1)
+    m = sc >= 0.05
+    cx, cy, w, h = out[m, 0], out[m, 1], out[m, 2], out[m, 3]
+    boxes = np.stack([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], 1)
+    cls, sc = cls[m], sc[m]
+    keep = []
+    for c in set(cls.tolist()):
+        idx = np.where(cls == c)[0]
+        keep += [idx[i] for i in _nms(boxes[idx], sc[idx], 0.6)]
+    if not keep:
+        return {}
+    keep = np.array(keep, int)
+    b = boxes[keep]
+    b[:, [0, 2]] = (b[:, [0, 2]] - px) / s / im.width
+    b[:, [1, 3]] = (b[:, [1, 3]] - py) / s / im.height
+    b = np.clip(b, 0, 1)
+    c, p = cls[keep], sc[keep]
+
+    lesion_idx = np.where(c == 0)[0]
+    other_idx = np.where(c != 0)[0]
+    results = {}  # canon_name -> list of (box, score)
+
+    for i in other_idx:
+        name9 = classes[from_s1_7_to_9[int(c[i])]]
+        canon = DETECTOR_TO_CANON.get(name9)
+        if canon and p[i] >= thr9[name9]:
+            results.setdefault(canon, []).append((b[i].tolist(), float(p[i])))
+
+    if len(lesion_idx):
+        def crop(bb):
+            W, H = im.size
+            cx_, cy_ = (bb[0] + bb[2]) / 2 * W, (bb[1] + bb[3]) / 2 * H
+            ww, hh = (bb[2] - bb[0]) * W, (bb[3] - bb[1]) * H
+            side = max(ww, hh, minside) * (1 + pad)
+            crop_im = im.crop((int(cx_ - side / 2), int(cy_ - side / 2), int(cx_ + side / 2), int(cy_ + side / 2)))
+            return np.asarray(crop_im.resize((sz, sz), Image.BILINEAR))
+
+        crops = np.stack([crop(b[i]) for i in lesion_idx]).astype(np.float32) / 255.0
+        probs = _detector_s2.run(None, {"x": crops.transpose(0, 3, 1, 2)})[0]
+        for j, i in enumerate(lesion_idx):
+            k = 1 + int(probs[j, 1:].argmax())  # 1=acne 2=blackhead 3=whitehead
+            name9 = ["background", "acne", "blackhead", "whitehead"][k]
+            canon = DETECTOR_TO_CANON.get(name9)
+            score = float(p[i] * probs[j, k])
+            if canon and score >= thr9[name9]:
+                results.setdefault(canon, []).append((b[i].tolist(), score))
+    return results
+
+
+def _run_classifier(im):
+    size = tuple(CLS_META["input"]["size"])
+    img = im.resize(size, Image.BILINEAR)
+    x = np.asarray(img, np.uint8).transpose(2, 0, 1)[None]
+    probs = _classifier.run(None, {"image": x})[0][0]
+    concerns = CLS_META["concerns"]
+    out = {}
+    for name, canon in CLASSIFIER_TO_CANON.items():
+        p = float(probs[concerns.index(name)])
+        tier = "supported" if name in CLS_SCOPE["supported"] else "experimental"
+        thr = CLS_SCOPE[tier][name]["threshold"]
+        out[canon] = (p, p >= thr)
+    return out
+
+
+def analyze(image_path):
+    """Runs both models on one photo and returns a merged, de-duplicated verdict per concern."""
+    _load()
+    im = ImageOps.exif_transpose(Image.open(image_path)).convert("RGB")
+    det = _run_detector(im)
+    cls = _run_classifier(im)
+
+    report = []
+    for canon in ALL_CONCERNS:
+        det_boxes = det.get(canon, [])
+        det_score = max((s for _, s in det_boxes), default=0.0)
+        cls_score, cls_detected = cls.get(canon, (0.0, False))
+        detected = cls_detected or bool(det_boxes)
+        confidence = max(det_score, cls_score)
+        source = "classifier+detector" if (cls_detected and det_boxes) else ("classifier" if cls_detected else ("detector" if det_boxes else "none"))
+        report.append({
+            "id": canon,
+            "detected": detected,
+            "confidence": round(confidence, 3),
+            "status": CANON_STATUS.get(canon, "fair"),
+            "source": source,
+            "boxes": [box for box, _ in det_boxes],
+        })
+    report.sort(key=lambda r: r["confidence"], reverse=True)
+    return report

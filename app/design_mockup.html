@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Skin app - maquette</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FAF6F0;
+    --cream-2:#F2ECE2;
+    --clay:#C06B4F;
+    --clay-dark:#8F4A33;
+    --sage:#7D9474;
+    --sage-light:#E3EAE0;
+    --gold:#C9A574;
+    --ink:#2B2420;
+    --ink-soft:#6B6158;
+    --white:#FFFFFF;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:#ddd4c8;font-family:'Manrope',sans-serif;display:flex;justify-content:center;padding:40px 10px;}
+  .phone{width:380px;background:var(--cream);border-radius:36px;box-shadow:0 20px 60px rgba(0,0,0,0.25);overflow:hidden;min-height:780px;}
+  .statusbar{height:28px;}
+  .header{padding:18px 24px 10px;}
+  .header .greeting{font-size:13px;color:var(--ink-soft);margin:0;}
+  .header h1{font-family:'Fraunces',serif;font-weight:500;font-size:26px;color:var(--ink);margin:4px 0 0;}
+  .section{padding:0 24px;margin-top:22px;}
+  .section-title{font-family:'Fraunces',serif;font-size:17px;font-weight:500;color:var(--ink);margin:0 0 12px;}
+  .photo-card{background:var(--white);border-radius:20px;padding:14px;display:flex;gap:14px;align-items:center;box-shadow:0 2px 12px rgba(43,36,32,0.06);}
+  .photo-thumb{width:64px;height:64px;border-radius:14px;background:linear-gradient(135deg,#e8d9c9,#d8c3ab);flex-shrink:0;}
+  .photo-meta p{margin:0;}
+  .photo-meta .label{font-size:12px;color:var(--ink-soft);}
+  .photo-meta .date{font-size:14px;font-weight:500;color:var(--ink);margin-top:2px;}
+  .concerns-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .concern-card{background:var(--white);border-radius:18px;padding:16px;box-shadow:0 2px 12px rgba(43,36,32,0.06);}
+  .concern-card .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;}
+  .dot-clay{background:var(--clay);}
+  .dot-sage{background:var(--sage);}
+  .dot-gold{background:var(--gold);}
+  .concern-card .name{font-size:14px;font-weight:600;color:var(--ink);}
+  .concern-card .conf{font-size:22px;font-family:'Fraunces',serif;font-weight:500;color:var(--ink);margin:8px 0 2px;}
+  .concern-card .status{font-size:11px;color:var(--ink-soft);}
+  .badge{display:inline-block;font-size:10px;padding:3px 9px;border-radius:20px;background:var(--sage-light);color:var(--sage);font-weight:600;margin-top:8px;}
+  .badge.exp{background:#F3E9DA;color:var(--gold);}
+  .cta{margin:24px 24px 0;background:var(--clay);color:var(--white);border:none;border-radius:18px;padding:16px;width:calc(100% - 48px);font-family:'Manrope';font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .tabbar{margin-top:30px;background:var(--white);display:flex;justify-content:space-around;padding:14px 10px 20px;border-top:1px solid #eee2d4;}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--ink-soft);}
+  .tab.active{color:var(--clay);}
+  .tab .ic{width:22px;height:22px;border-radius:7px;background:var(--cream-2);}
+  .tab.active .ic{background:var(--clay);}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar"></div>
+  <div class="header">
+    <p class="greeting">Bonsoir, Sarra</p>
+    <h1>Votre peau aujourd'hui</h1>
+  </div>
+
+  <div class="section">
+    <p class="section-title">Dernier scan</p>
+    <div class="photo-card">
+      <div class="photo-thumb"></div>
+      <div class="photo-meta">
+        <p class="label">Scan du visage</p>
+        <p class="date">Aujourd'hui, 21:40</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-title">Résultats détectés</p>
+    <div class="concerns-grid">
+      <div class="concern-card">
+        <span class="dot dot-clay"></span><span class="name">Acné</span>
+        <div class="conf">77%</div>
+        <div class="status">confiance de détection</div>
+        <div class="badge">fiable</div>
+      </div>
+      <div class="concern-card">
+        <span class="dot dot-sage"></span><span class="name">Taches</span>
+        <div class="conf">41%</div>
+        <div class="status">confiance de détection</div>
+        <div class="badge">fiable</div>
+      </div>
+      <div class="concern-card">
+        <span class="dot dot-gold"></span><span class="name">Points noirs</span>
+        <div class="conf">22%</div>
+        <div class="status">confiance de détection</div>
+        <div class="badge exp">expérimental</div>
+      </div>
+      <div class="concern-card">
+        <span class="dot dot-sage"></span><span class="name">Poches</span>
+        <div class="conf">33%</div>
+        <div class="status">confiance de détection</div>
+        <div class="badge">fiable</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="cta">Discuter avec l'assistant</button>
+
+  <div class="tabbar">
+    <div class="tab active"><div class="ic"></div>Accueil</div>
+    <div class="tab"><div class="ic"></div>Scanner</div>
+    <div class="tab"><div class="ic"></div>Assistant</div>
+    <div class="tab"><div class="ic"></div>Profil</div>
+  </div>
+</div>
+</body>
+</html>

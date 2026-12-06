@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.pyc
+.pylibs/
+
+# Backend runtime data
+app/backend/app.db
+app/backend/uvicorn.log
+app/backend/uploads/*
+!app/backend/uploads/.gitkeep
+
+# Training data / build artifacts (large, not needed to run the app)
+data_yolo/
+my_photos/
+my_photos2/
+release/
+results_run1/
+results_run2/
+skin_detector_data.zip
+yolov8n.pt
+
+# Node / Expo (mobile app)
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.tsbuildinfo
+/ios
+/android
+
+# OS / editor
+.DS_Store
+*.pem
+.env*.local
