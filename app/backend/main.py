@@ -123,6 +123,27 @@ def scan(file: UploadFile = File(...), user: User = Depends(auth.get_current_use
     return {"scan_id": row.id, "result": result}
 
 
+@app.post("/scan/{scan_id}/open-chat")
+def open_chat_for_scan(scan_id: int, user: User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    """Starts a conversation seeded with Sasha's proactive follow-up questions,
+    so the chat fills gaps the scan alone can't see before giving advice."""
+    row = db.query(Scan).filter(Scan.id == scan_id, Scan.user_id == user.id).first()
+    if not row:
+        raise HTTPException(404, "Scan introuvable.")
+
+    conv = Conversation(user_id=user.id, title="Discussion sur votre scan")
+    db.add(conv)
+    db.commit()
+    db.refresh(conv)
+
+    question = rag.opening_questions(row.result) or (
+        f"Bonjour, je suis {rag.ASSISTANT_NAME}. Dites-moi ce que vous aimeriez comprendre sur votre scan."
+    )
+    db.add(ChatMessage(user_id=user.id, conversation_id=conv.id, scan_id=scan_id, role="assistant", content=question))
+    db.commit()
+    return {"conversation_id": conv.id, "reply": question, "assistant_name": rag.ASSISTANT_NAME}
+
+
 @app.get("/scan/{scan_id}")
 def get_scan(scan_id: int, user: User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     row = db.query(Scan).filter(Scan.id == scan_id, Scan.user_id == user.id).first()

@@ -6,6 +6,7 @@ import type { Concern } from "./api";
 const LABELS: Record<string, string> = {
   acne: "Acné", dark_spots: "Taches", wrinkles: "Rides", blackhead: "Points noirs",
   whitehead: "Points blancs", eye_bag: "Poches", dark_circle: "Cernes",
+  pores_dilates: "Pores dilatés", rougeurs_sensibilite: "Rougeurs",
 };
 
 export default function AnnotatedPhoto({ uri, result }: { uri: string; result: Concern[] }) {

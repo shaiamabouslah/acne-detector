@@ -1,19 +1,34 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, FlatList, Pressable } from "react-native";
 import { Screen, Heading, Body, Card, StatusBadge, PrimaryButton } from "../components";
 import AnnotatedPhoto from "../AnnotatedPhoto";
+import * as api from "../api";
 import { colors, fonts } from "../theme";
 
 const LABELS: Record<string, string> = {
   acne: "Acné", dark_spots: "Taches", wrinkles: "Rides", blackhead: "Points noirs",
   whitehead: "Points blancs", eye_bag: "Poches", dark_circle: "Cernes",
+  pores_dilates: "Pores dilatés", rougeurs_sensibilite: "Rougeurs",
 };
 
 export default function ResultsScreen({ route, navigation }: any) {
   const { scanId, result, uri } = route.params;
+  const [opening, setOpening] = useState(false);
   const detected = result.filter((c: any) => c.detected).sort((a: any, b: any) => b.confidence - a.confidence);
   const notDetected = result.filter((c: any) => !c.detected);
   const located = detected.filter((c: any) => c.boxes && c.boxes.length);
+
+  async function askAssistant() {
+    setOpening(true);
+    try {
+      const { conversation_id } = await api.openChatForScan(scanId);
+      navigation.navigate("Assistant", { scanId, conversationId: conversation_id });
+    } catch {
+      navigation.navigate("Assistant", { scanId });
+    } finally {
+      setOpening(false);
+    }
+  }
 
   return (
     <Screen>
@@ -61,7 +76,7 @@ export default function ResultsScreen({ route, navigation }: any) {
                 Non détecté sur cette photo : {notDetected.map((c: any) => LABELS[c.id]).join(", ")}.
               </Body>
             )}
-            <PrimaryButton title="Demander des conseils à l'assistant" onPress={() => navigation.navigate("Assistant", { scanId })} />
+            <PrimaryButton title="Demander des conseils à l'assistant" onPress={askAssistant} loading={opening} />
           </View>
         }
       />

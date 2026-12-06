@@ -83,12 +83,14 @@ export default function ChatScreen({ route }: any) {
         const rows = await refreshConversations();
         if (route?.params?.prefill) {
           startNewChat(route.params.prefill);
+        } else if (route?.params?.conversationId) {
+          openConversation(route.params.conversationId);
         } else if (conversationId == null && rows.length) {
           openConversation(rows[0].id);
         }
       })();
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [route?.params?.prefill])
+    }, [route?.params?.prefill, route?.params?.conversationId])
   );
 
   async function send(message?: string) {

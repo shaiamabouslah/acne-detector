@@ -84,6 +84,33 @@ def detect_budget(message: str) -> str | None:
     return None
 
 
+def opening_questions(scan_concerns) -> str:
+    """Builds Sasha's proactive follow-up right after a scan: the photo alone
+    misses things (its own metadata documents weak multi-concern recall, and
+    it has no way at all to see dry vs. oily skin), so chat asks 1-2 quick
+    questions to fill in what the scan structurally can't catch, before the
+    assistant commits to any advice."""
+    if not scan_concerns:
+        return ""
+    questions = [
+        "Avant toute chose, une question que le scan ne peut pas voir : votre peau a-t-elle plutôt tendance "
+        "à tirailler et sécher, ou à briller et devenir grasse au cours de la journée ?"
+    ]
+    gray_zone = [
+        c for c in scan_concerns
+        if not c.get("detected") and c.get("near_miss", 0) > 0.05 and c.get("status") in ("experimental", "fair")
+    ]
+    gray_zone.sort(key=lambda c: c["near_miss"], reverse=True)
+    if gray_zone:
+        top = gray_zone[0]
+        label = CONCERNS.get(top["id"], {}).get("label_fr", top["id"])
+        questions.append(
+            f"Aussi, le scan n'est pas totalement sûr pour « {label} » (sa fiabilité sur photo est encore "
+            "limitée) — en remarquez-vous de votre côté ?"
+        )
+    return " ".join(questions)
+
+
 def _load_generator():
     global _generator, _generator_unavailable
     if _generator is not None or _generator_unavailable:

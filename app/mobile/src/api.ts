@@ -100,6 +100,7 @@ export type Concern = {
   id: string;
   detected: boolean;
   confidence: number;
+  near_miss?: number;
   status: string;
   source: string;
   boxes: number[][];
@@ -114,6 +115,11 @@ export async function uploadScan(uri: string): Promise<{ scan_id: number; result
     headers: await authHeaders(),
     body: form,
   });
+  return handle(res);
+}
+
+export async function openChatForScan(scanId: number): Promise<{ conversation_id: number; reply: string; assistant_name: string }> {
+  const res = await fetch(`${API_BASE}/scan/${scanId}/open-chat`, { method: "POST", headers: await authHeaders() });
   return handle(res);
 }
 

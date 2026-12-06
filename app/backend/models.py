@@ -26,7 +26,13 @@ DETECTOR_TO_CANON = {
     "wrinkle": "wrinkles",
     "eye_bag": "eye_bag",
     "dark_circle": "dark_circle",
+    "pore": "pores_dilates",
+    "redness": "rougeurs_sensibilite",
 }
+# these two are only "weak" per detector_metadata.json's own verdict (no external
+# validation at all, unlike the other detector-only concerns) - keep them tagged
+# experimental rather than the detector's usual "fair" default.
+WEAK_DETECTOR_CONCERNS = {"pores_dilates", "rougeurs_sensibilite"}
 # canonical concern id -> classifier concern name, restricted to what scope.json
 # actually vouches for (supported + experimental tiers only)
 CLASSIFIER_TO_CANON = {}
@@ -40,8 +46,13 @@ for tier in ("supported", "experimental"):
         CANON_STATUS[name] = tier
 for canon in DETECTOR_TO_CANON.values():
     CANON_STATUS.setdefault(canon, "fair")
+for canon in WEAK_DETECTOR_CONCERNS:
+    CANON_STATUS[canon] = "experimental"
 
-ALL_CONCERNS = ["acne", "dark_spots", "wrinkles", "blackhead", "whitehead", "eye_bag", "dark_circle"]
+ALL_CONCERNS = [
+    "acne", "dark_spots", "wrinkles", "blackhead", "whitehead", "eye_bag", "dark_circle",
+    "pores_dilates", "rougeurs_sensibilite",
+]
 
 
 def _load():
@@ -99,7 +110,7 @@ def _run_detector(im):
         idx = np.where(cls == c)[0]
         keep += [idx[i] for i in _nms(boxes[idx], sc[idx], 0.6)]
     if not keep:
-        return {}
+        return {}, {}
     keep = np.array(keep, int)
     b = boxes[keep]
     b[:, [0, 2]] = (b[:, [0, 2]] - px) / s / im.width
@@ -110,11 +121,15 @@ def _run_detector(im):
     lesion_idx = np.where(c == 0)[0]
     other_idx = np.where(c != 0)[0]
     results = {}  # canon_name -> list of (box, score)
+    near_miss = {}  # canon_name -> best raw score seen, even below its acceptance threshold
 
     for i in other_idx:
         name9 = classes[from_s1_7_to_9[int(c[i])]]
         canon = DETECTOR_TO_CANON.get(name9)
-        if canon and p[i] >= thr9[name9]:
+        if not canon:
+            continue
+        near_miss[canon] = max(near_miss.get(canon, 0.0), float(p[i]))
+        if p[i] >= thr9[name9]:
             results.setdefault(canon, []).append((b[i].tolist(), float(p[i])))
 
     if len(lesion_idx):
@@ -132,10 +147,13 @@ def _run_detector(im):
             k = 1 + int(probs[j, 1:].argmax())  # 1=acne 2=blackhead 3=whitehead
             name9 = ["background", "acne", "blackhead", "whitehead"][k]
             canon = DETECTOR_TO_CANON.get(name9)
+            if not canon:
+                continue
             score = float(p[i] * probs[j, k])
-            if canon and score >= thr9[name9]:
+            near_miss[canon] = max(near_miss.get(canon, 0.0), score)
+            if score >= thr9[name9]:
                 results.setdefault(canon, []).append((b[i].tolist(), score))
-    return results
+    return results, near_miss
 
 
 def _run_classifier(im):
@@ -157,7 +175,7 @@ def analyze(image_path):
     """Runs both models on one photo and returns a merged, de-duplicated verdict per concern."""
     _load()
     im = ImageOps.exif_transpose(Image.open(image_path)).convert("RGB")
-    det = _run_detector(im)
+    det, near_miss = _run_detector(im)
     cls = _run_classifier(im)
 
     report = []
@@ -172,6 +190,9 @@ def analyze(image_path):
             "id": canon,
             "detected": detected,
             "confidence": round(confidence, 3),
+            # best raw signal even when it stayed under the acceptance threshold,
+            # so chat can still ask about a near-miss instead of seeing a flat 0
+            "near_miss": 0.0 if detected else round(max(near_miss.get(canon, 0.0), cls_score), 3),
             "status": CANON_STATUS.get(canon, "fair"),
             "source": source,
             "boxes": [box for box, _ in det_boxes],

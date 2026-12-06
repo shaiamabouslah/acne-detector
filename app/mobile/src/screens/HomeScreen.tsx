@@ -7,7 +7,7 @@ import { useAuth } from "../AuthContext";
 import * as api from "../api";
 import { colors, fonts, radii } from "../theme";
 
-const CONCERN_ORDER = ["acne", "blackhead", "whitehead", "dark_spots", "wrinkles", "dark_circle", "eye_bag"];
+const CONCERN_ORDER = ["acne", "blackhead", "whitehead", "dark_spots", "wrinkles", "dark_circle", "eye_bag", "pores_dilates", "rougeurs_sensibilite"];
 const SKIN_TYPE_LABEL: Record<string, string> = {
   normale: "Normale", seche: "Sèche", grasse: "Grasse", mixte: "Mixte", sensible: "Sensible",
 };
@@ -202,6 +202,7 @@ function labelOf(id: string) {
   const map: Record<string, string> = {
     acne: "Acné", dark_spots: "Taches", wrinkles: "Rides", blackhead: "Points noirs",
     whitehead: "Points blancs", eye_bag: "Poches", dark_circle: "Cernes",
+    pores_dilates: "Pores dilatés", rougeurs_sensibilite: "Rougeurs",
   };
   return map[id] || id;
 }

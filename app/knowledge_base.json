@@ -207,7 +207,7 @@
     },
     "rougeurs_sensibilite": {
       "label_fr": "Rougeurs / peau sensible",
-      "status": "fair",
+      "status": "experimental",
       "symptoms": "Rougeurs diffuses ou localisées, sensation de chauffe ou de picotement à l'application de produits, réactivité aux parfums, au froid ou au soleil.",
       "causes": "Barrière cutanée fragile, rosacée, réaction à un produit cosmétique, exposition au soleil ou au vent, parfois une utilisation trop fréquente d'actifs forts (rétinol, exfoliants) en même temps.",
       "consequences": "Les rougeurs chroniques non prises en charge (comme la rosacée) peuvent s'aggraver progressivement et devenir permanentes.",
@@ -221,11 +221,11 @@
         "premium": "Les soins dermo-cosmétiques haut de gamme pour peaux réactives sont bien formulés mais pas indispensables si la routine reste simple."
       },
       "medication_notes": "Certains actifs (rétinol, vitamine C concentrée, exfoliants) peuvent aggraver les rougeurs s'ils sont cumulés ; les introduire un par un.",
-      "warning": "Des rougeurs persistantes avec des vaisseaux visibles ou des boutons ressemblant à de l'acné peuvent évoquer une rosacée : un dermatologue peut poser un vrai diagnostic."
+      "warning": "Des rougeurs persistantes avec des vaisseaux visibles ou des boutons ressemblant à de l'acné peuvent évoquer une rosacée : un dermatologue peut poser un vrai diagnostic. Détection sur photo encore expérimentale pour cette version : à prendre comme indication, pas comme certitude."
     },
     "pores_dilates": {
       "label_fr": "Pores dilatés",
-      "status": "fair",
+      "status": "experimental",
       "symptoms": "Pores visiblement plus larges, surtout sur le nez et les joues, texture irrégulière, souvent associés à une peau grasse.",
       "causes": "Production de sébum élevée, perte d'élasticité de la peau avec l'âge, exposition solaire cumulée, génétique.",
       "consequences": "Les pores dilatés s'accentuent souvent avec l'âge et le relâchement cutané, mais restent avant tout un problème esthétique sans gravité.",
@@ -239,7 +239,7 @@
         "premium": "Les soins lissants premium (niacinamide concentré, rétinoïdes de prescription) peuvent affiner l'apparence des pores mais demandent un usage prolongé."
       },
       "medication_notes": "Aucune interaction médicamenteuse notable pour ce problème.",
-      "warning": "Aucun produit ne réduit réellement la taille des pores de façon permanente ; les résultats restent une amélioration de texture, pas une transformation."
+      "warning": "Aucun produit ne réduit réellement la taille des pores de façon permanente ; les résultats restent une amélioration de texture, pas une transformation. Détection sur photo encore expérimentale pour cette version : à prendre comme indication, pas comme certitude."
     }
   }
 }
