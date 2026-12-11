@@ -8,6 +8,10 @@ app/backend/app.db
 app/backend/uvicorn.log
 app/backend/uploads/*
 !app/backend/uploads/.gitkeep
+/backend_server.log
+
+# scratch output from try_photos.py manual test runs
+/try_output/
 
 # RAG knowledge-base source documents: DVC-tracked (app/backend/.gitignore has
 # the actual ignore rule DVC generated), not plain git, since they may be

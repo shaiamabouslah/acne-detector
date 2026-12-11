@@ -15,6 +15,8 @@ import ScanScreen from "./src/screens/ScanScreen";
 import ResultsScreen from "./src/screens/ResultsScreen";
 import ChatScreen from "./src/screens/ChatScreen";
 import ProfileScreen from "./src/screens/ProfileScreen";
+import DashboardScreen from "./src/screens/DashboardScreen";
+import NotificationsScreen from "./src/screens/NotificationsScreen";
 import TabIcon from "./src/TabIcons";
 
 const AuthStack = createNativeStackNavigator();
@@ -35,6 +37,7 @@ function MainTabs() {
     <Tab.Navigator screenOptions={{ headerShown: false, tabBarShowLabel: false, tabBarStyle: { backgroundColor: colors.white, borderTopColor: colors.creamDark, height: 80, paddingTop: 10 } }}>
       <Tab.Screen name="Accueil" component={HomeScreen} options={{ tabBarIcon: ({ focused }) => <TabIcon name="home" label="Accueil" focused={focused} /> }} />
       <Tab.Screen name="Scanner" component={ScanScreen} options={{ tabBarIcon: ({ focused }) => <TabIcon name="scan" label="Scanner" focused={focused} /> }} />
+      <Tab.Screen name="Bilan" component={DashboardScreen} options={{ tabBarIcon: ({ focused }) => <TabIcon name="dashboard" label="Bilan" focused={focused} /> }} />
       <Tab.Screen name="Assistant" component={ChatScreen} options={{ tabBarIcon: ({ focused }) => <TabIcon name="chat" label="Assistant" focused={focused} /> }} />
       <Tab.Screen name="Profil" component={ProfileScreen} options={{ tabBarIcon: ({ focused }) => <TabIcon name="profile" label="Profil" focused={focused} /> }} />
     </Tab.Navigator>
@@ -49,6 +52,11 @@ function AppNavigator() {
         name="Results"
         component={ResultsScreen}
         options={{ headerShown: true, title: "Résultats", headerStyle: { backgroundColor: colors.cream }, headerTitleStyle: { fontFamily: fonts.heading } }}
+      />
+      <RootStack.Screen
+        name="Notifications"
+        component={NotificationsScreen}
+        options={{ headerShown: true, title: "Notifications", headerStyle: { backgroundColor: colors.cream }, headerTitleStyle: { fontFamily: fonts.heading } }}
       />
     </RootStack.Navigator>
   );

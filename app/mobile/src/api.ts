@@ -170,3 +170,57 @@ export async function concernsScope(): Promise<Record<string, { label_fr: string
   const res = await fetch(`${API_BASE}/concerns-scope`);
   return handle(res);
 }
+
+export type RoutineProduct = { id: string; label: string; price_tnd: number; tier: string; reason: string };
+export type RoutineSkipped = { id: string; label: string; skip_cause: string };
+export type Routine = {
+  products: RoutineProduct[];
+  skipped: RoutineSkipped[];
+  total_tnd: number;
+  budget_tnd: number | null;
+  max_products: number | null;
+};
+
+export type ConcernScore = { id: string; label: string; severity: number; detected: boolean };
+export type RadarPoint = { id: string; label: string; clarity: number };
+
+export type Dashboard =
+  | { has_scan: false }
+  | {
+      has_scan: true;
+      last_scan_at: string;
+      health_score: number;
+      concern_scores: ConcernScore[];
+      radar: RadarPoint[];
+      history: { created_at: string; health_score: number }[];
+      routine: Routine;
+    };
+
+export async function getDashboard(): Promise<Dashboard> {
+  const res = await fetch(`${API_BASE}/dashboard`, { headers: await authHeaders() });
+  return handle(res);
+}
+
+export async function recomputeRoutine(opts: { scan_id?: number; budget_tnd?: number | null; max_products?: number | null }): Promise<Routine> {
+  const res = await fetch(`${API_BASE}/routine`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+    body: JSON.stringify(opts),
+  });
+  return handle(res);
+}
+
+export type Notification = {
+  id: number; scan_id: number | null; concern_id: string; severity: number;
+  message: string; created_at: string; read: boolean;
+};
+
+export async function listNotifications(): Promise<{ unread_count: number; notifications: Notification[] }> {
+  const res = await fetch(`${API_BASE}/notifications`, { headers: await authHeaders() });
+  return handle(res);
+}
+
+export async function markNotificationRead(id: number) {
+  const res = await fetch(`${API_BASE}/notifications/${id}/read`, { method: "POST", headers: await authHeaders() });
+  return handle(res);
+}

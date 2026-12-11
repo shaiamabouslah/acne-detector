@@ -196,3 +196,125 @@ def test_monitoring_dashboard_served_as_static_file():
     res = client.get("/static/monitoring.html")
     assert res.status_code == 200
     assert "Monitoring" in res.text
+
+
+ALL_CONCERN_IDS = [
+    "acne", "blackhead", "whitehead", "dark_spots", "pores_dilates",
+    "wrinkles", "eye_bag", "rougeurs_sensibilite", "dark_circle",
+]
+
+
+def _sample_result(detected_ids, confidence=0.8):
+    return [
+        {"id": cid, "detected": cid in detected_ids, "confidence": confidence if cid in detected_ids else 0.0,
+         "near_miss": 0.0 if cid in detected_ids else 0.1, "status": "fair", "source": "detector", "boxes": []}
+        for cid in ALL_CONCERN_IDS
+    ]
+
+
+@pytest.fixture
+def scan_user():
+    email = "pytest_scan_user@example.com"
+    client.post("/auth/register", json={"email": email, "password": "secret123", "display_name": "Scanner"})
+    res = client.post("/auth/login", json={"email": email, "password": "secret123"})
+    header = {"Authorization": f"Bearer {res.json()['access_token']}"}
+    db = TestSession()
+    user_id = db.query(main.User).filter(main.User.email == email).first().id
+    db.close()
+    return header, user_id
+
+
+def _insert_scan(user_id, result):
+    db = TestSession()
+    row = main.Scan(user_id=user_id, image_path="test.jpg", result=result)
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    db.close()
+    return row.id
+
+
+def test_dashboard_without_any_scan(scan_user):
+    header, _ = scan_user
+    res = client.get("/dashboard", headers=header)
+    assert res.status_code == 200
+    assert res.json() == {"has_scan": False}
+
+
+def test_dashboard_shape_and_health_score(scan_user):
+    header, user_id = scan_user
+    _insert_scan(user_id, _sample_result(["acne"], confidence=1.0))
+    res = client.get("/dashboard", headers=header)
+    body = res.json()
+    assert body["has_scan"] is True
+    assert len(body["concern_scores"]) == 9
+    assert len(body["radar"]) == 9
+    acne_score = next(s for s in body["concern_scores"] if s["id"] == "acne")
+    assert acne_score["severity"] == 100
+    # one concern at 100% severity out of 9 -> health score well below 100, not 0
+    assert 0 < body["health_score"] < 100
+    assert body["routine"]["products"]
+
+
+def test_routine_endpoint_respects_budget(scan_user):
+    header, user_id = scan_user
+    scan_id = _insert_scan(user_id, _sample_result(["acne", "wrinkles"], confidence=1.0))
+    res = client.post("/routine", json={"scan_id": scan_id, "budget_tnd": 70}, headers=header)
+    body = res.json()
+    assert body["total_tnd"] <= 70
+    assert body["skipped"]
+
+
+def test_routine_endpoint_without_scan_404(scan_user):
+    header, _ = scan_user
+    res = client.post("/routine", json={"scan_id": 999999}, headers=header)
+    assert res.status_code == 404
+
+
+def test_scan_notifies_only_newly_detected_concerns():
+    db = TestSession()
+    user = main.User(email="pytest_notify@example.com", password_hash="x", display_name="Notify")
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    first_result = _sample_result(["acne"])
+    row = main.Scan(user_id=user.id, image_path="a.jpg", result=first_result)
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    main._notify_new_concerns(db, user, row, first_result, previous_result=None)
+
+    second_result = _sample_result(["acne", "wrinkles"])
+    row2 = main.Scan(user_id=user.id, image_path="b.jpg", result=second_result)
+    db.add(row2)
+    db.commit()
+    db.refresh(row2)
+    main._notify_new_concerns(db, user, row2, second_result, previous_result=first_result)
+
+    notifications = db.query(main.Notification).filter(main.Notification.user_id == user.id).all()
+    db.close()
+    concern_ids = [n.concern_id for n in notifications]
+    assert concern_ids.count("acne") == 1  # only flagged once, on the first scan
+    assert concern_ids.count("wrinkles") == 1  # new on the second scan
+
+
+def test_notifications_list_and_mark_read(scan_user):
+    header, user_id = scan_user
+    _insert_scan(user_id, _sample_result(["acne"], confidence=1.0))
+    db = TestSession()
+    user = db.query(main.User).filter(main.User.id == user_id).first()
+    row = db.query(main.Scan).filter(main.Scan.user_id == user_id).first()
+    main._notify_new_concerns(db, user, row, row.result, previous_result=None)
+    db.close()
+
+    res = client.get("/notifications", headers=header)
+    body = res.json()
+    assert body["unread_count"] == 1
+    notif_id = body["notifications"][0]["id"]
+
+    res = client.post(f"/notifications/{notif_id}/read", headers=header)
+    assert res.status_code == 200
+
+    res = client.get("/notifications", headers=header)
+    assert res.json()["unread_count"] == 0

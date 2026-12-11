@@ -3,7 +3,7 @@ like a real multi-user product instead of a single-shot demo script."""
 import datetime as dt
 from pathlib import Path
 
-from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, ForeignKey, JSON, text
+from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean, DateTime, ForeignKey, JSON, text
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
 DB_PATH = Path(__file__).parent / "app.db"
@@ -26,6 +26,7 @@ class User(Base):
     scans = relationship("Scan", back_populates="user")
     messages = relationship("ChatMessage", back_populates="user")
     conversations = relationship("Conversation", back_populates="user")
+    notifications = relationship("Notification", back_populates="user")
 
 
 class Scan(Base):
@@ -62,6 +63,23 @@ class ChatMessage(Base):
 
     user = relationship("User", back_populates="messages")
     conversation = relationship("Conversation", back_populates="messages")
+
+
+class Notification(Base):
+    """Raised whenever a scan flags a concern that wasn't in the user's
+    previous scan (or their first scan at all), so new issues get surfaced
+    proactively instead of only showing up if the user opens the dashboard."""
+    __tablename__ = "notifications"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    scan_id = Column(Integer, ForeignKey("scans.id"), nullable=True)
+    concern_id = Column(String, nullable=False)
+    severity = Column(Float, nullable=False)
+    message = Column(String, nullable=False)
+    created_at = Column(DateTime, default=dt.datetime.utcnow)
+    read = Column(Boolean, default=False)
+
+    user = relationship("User", back_populates="notifications")
 
 
 def _ensure_column(table: str, column: str, decl: str):

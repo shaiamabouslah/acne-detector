@@ -20,7 +20,9 @@ from sqlalchemy.orm import Session
 import auth
 import models as cv_models
 import rag
-from database import User, Scan, ChatMessage, Conversation, init_db, get_db
+import routine as routine_engine
+from database import User, Scan, ChatMessage, Conversation, Notification, init_db, get_db
+from products import CONCERN_LABELS_FR
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 from mlops.monitoring import load_recent_scan_confidences, retrain_decision  # noqa: E402
@@ -125,6 +127,12 @@ class ProfileIn(BaseModel):
     skin_type: str | None = None
 
 
+class RoutineIn(BaseModel):
+    scan_id: int | None = None
+    budget_tnd: float | None = None
+    max_products: int | None = None
+
+
 @app.post("/auth/register", response_model=TokenOut)
 def register(payload: RegisterIn, db: Session = Depends(get_db)):
     if db.query(User).filter(User.email == payload.email).first():
@@ -175,6 +183,23 @@ def update_me(payload: ProfileIn, user: User = Depends(auth.get_current_user), d
     }
 
 
+def _notify_new_concerns(db: Session, user: User, scan_row: Scan, result: list, previous_result: list | None):
+    """Creates one notification per concern that is detected now but wasn't
+    in the user's previous scan (every detected concern counts as "new" on
+    a first scan), explaining the issue and pointing at the suggested routine."""
+    previously_detected = {c["id"] for c in (previous_result or []) if c.get("detected")}
+    for concern in result:
+        if not concern.get("detected") or concern["id"] in previously_detected:
+            continue
+        label = CONCERN_LABELS_FR.get(concern["id"], concern["id"])
+        severity = round(concern["confidence"] * 100)
+        care = rag.CONCERNS.get(concern["id"], {}).get("care_general", "")
+        care_snippet = (care[:140] + "…") if len(care) > 140 else care
+        message = f"{label} détecté ({severity}%). {care_snippet} Une routine a été préparée pour vous."
+        db.add(Notification(user_id=user.id, scan_id=scan_row.id, concern_id=concern["id"], severity=severity, message=message))
+    db.commit()
+
+
 @app.post("/scan")
 def scan(file: UploadFile = File(...), user: User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     ext = Path(file.filename or "photo.jpg").suffix or ".jpg"
@@ -187,10 +212,16 @@ def scan(file: UploadFile = File(...), user: User = Depends(auth.get_current_use
     except Exception as e:
         raise HTTPException(500, f"Échec de l'analyse: {e}")
 
+    previous = db.query(Scan).filter(Scan.user_id == user.id).order_by(Scan.created_at.desc()).first()
+    previous_result = previous.result if previous else None
+
     row = Scan(user_id=user.id, image_path=str(dest), result=result)
     db.add(row)
     db.commit()
     db.refresh(row)
+
+    _notify_new_concerns(db, user, row, result, previous_result)
+
     return {"scan_id": row.id, "result": result}
 
 
@@ -227,6 +258,76 @@ def get_scan(scan_id: int, user: User = Depends(auth.get_current_user), db: Sess
 def list_scans(user: User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     rows = db.query(Scan).filter(Scan.user_id == user.id).order_by(Scan.created_at.desc()).all()
     return [{"scan_id": r.id, "result": r.result, "created_at": r.created_at} for r in rows]
+
+
+def _concern_scores(result: list) -> list[dict]:
+    """Severity (0-100) is the model's own confidence when detected, or its
+    best near-miss score otherwise - never a fabricated number."""
+    scores = []
+    for c in result:
+        severity = round((c["confidence"] if c["detected"] else c.get("near_miss", 0.0)) * 100)
+        scores.append({"id": c["id"], "label": CONCERN_LABELS_FR.get(c["id"], c["id"]), "severity": severity, "detected": c["detected"]})
+    return scores
+
+
+@app.get("/dashboard")
+def dashboard(user: User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    scans = db.query(Scan).filter(Scan.user_id == user.id).order_by(Scan.created_at.desc()).limit(8).all()
+    if not scans:
+        return {"has_scan": False}
+
+    latest = scans[0]
+    concern_scores = _concern_scores(latest.result)
+    health_score = round(100 - sum(s["severity"] for s in concern_scores) / len(concern_scores)) if concern_scores else 100
+    radar = [{"id": s["id"], "label": s["label"], "clarity": 100 - s["severity"]} for s in concern_scores]
+
+    history = []
+    for s in reversed(scans):
+        scores = _concern_scores(s.result)
+        avg = sum(x["severity"] for x in scores) / len(scores) if scores else 0
+        history.append({"created_at": s.created_at, "health_score": round(100 - avg)})
+
+    return {
+        "has_scan": True,
+        "last_scan_at": latest.created_at,
+        "health_score": health_score,
+        "concern_scores": concern_scores,
+        "radar": radar,
+        "history": history,
+        "routine": routine_engine.build_routine(latest.result),
+    }
+
+
+@app.post("/routine")
+def recompute_routine(payload: RoutineIn, user: User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    query = db.query(Scan).filter(Scan.user_id == user.id)
+    row = query.filter(Scan.id == payload.scan_id).first() if payload.scan_id else query.order_by(Scan.created_at.desc()).first()
+    if not row:
+        raise HTTPException(404, "Aucun scan disponible pour générer une routine.")
+    return routine_engine.build_routine(row.result, budget_tnd=payload.budget_tnd, max_products=payload.max_products)
+
+
+@app.get("/notifications")
+def list_notifications(user: User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    rows = db.query(Notification).filter(Notification.user_id == user.id).order_by(Notification.created_at.desc()).all()
+    return {
+        "unread_count": sum(1 for r in rows if not r.read),
+        "notifications": [
+            {"id": r.id, "scan_id": r.scan_id, "concern_id": r.concern_id, "severity": r.severity,
+             "message": r.message, "created_at": r.created_at, "read": r.read}
+            for r in rows
+        ],
+    }
+
+
+@app.post("/notifications/{notification_id}/read")
+def mark_notification_read(notification_id: int, user: User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    row = db.query(Notification).filter(Notification.id == notification_id, Notification.user_id == user.id).first()
+    if not row:
+        raise HTTPException(404, "Notification introuvable.")
+    row.read = True
+    db.commit()
+    return {"ok": True}
 
 
 def _auto_title(message: str) -> str:
