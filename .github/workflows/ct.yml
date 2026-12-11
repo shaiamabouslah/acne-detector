@@ -1,0 +1,23 @@
+name: CT
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"  # every Monday 04:00
+  workflow_dispatch: {}
+
+jobs:
+  test-continuous-training-mechanism:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r app/backend/requirements.txt -r requirements-mlops.txt
+      # This tests the DECISION logic (drift/confidence -> retrain_needed,
+      # the Prefect flow structure, the promotion gate) - it cannot actually
+      # retrain the detector, which needs a GPU this runner doesn't have.
+      # A real retrain is a human running the Kaggle notebook, dropping the
+      # export under results_runN/, then mlops/backfill_mlflow.py +
+      # mlops/register_models.py. See docs/MLOPS.md point 6.
+      - run: pytest mlops/tests orchestration/tests -q

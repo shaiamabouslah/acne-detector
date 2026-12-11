@@ -1,0 +1,18 @@
+{
+  "recall_crop_off_at_1.0": 0.3169,
+  "recall_crop_on_at_1.0": 0.3202,
+  "n_gt_off_at_1.0": 2389,
+  "n_gt_on_at_1.0": 2389,
+  "recall_crop_off_at_0.7": 0.3213,
+  "recall_crop_on_at_0.7": 0.3167,
+  "n_gt_off_at_0.7": 4778,
+  "n_gt_on_at_0.7": 4778,
+  "recall_crop_off_at_0.5": 0.2746,
+  "recall_crop_on_at_0.5": 0.3127,
+  "n_gt_off_at_0.5": 4778,
+  "n_gt_on_at_0.5": 4778,
+  "recall_crop_off_at_0.35": 0.1545,
+  "recall_crop_on_at_0.35": 0.3072,
+  "n_gt_off_at_0.35": 4778,
+  "n_gt_on_at_0.35": 4778
+}

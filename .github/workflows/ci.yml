@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install ruff
+      - run: ruff check app/backend mlops orchestration
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r app/backend/requirements.txt -r requirements-mlops.txt
+      # Model weights and training data are DVC-tracked with a local-only
+      # remote (see docs/MLOPS.md) - this CI runner cannot `dvc pull` them.
+      # No test here loads real ONNX weights or data_yolo; if that changes,
+      # this job needs a reachable DVC remote first.
+      - name: pytest with coverage
+        run: |
+          pytest app/backend/tests mlops/tests orchestration/tests \
+            --cov=app/backend --cov=mlops --cov=orchestration \
+            --cov-report=term --cov-report=xml --junitxml=junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            junit.xml
+            coverage.xml
+
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install dvc
+      - run: dvc dag
+      - run: dvc dag --outs

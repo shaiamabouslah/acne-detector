@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skin Detector - Monitoring</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; color: #1a1a1a; }
+  h1 { font-size: 1.4rem; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  .ok { color: #1a7f37; }
+  .warn { color: #b35900; }
+  .label { color: #666; font-size: 0.85rem; }
+  pre { background: #f6f6f6; padding: 10px; border-radius: 6px; overflow-x: auto; }
+</style>
+</head>
+<body>
+<h1>Skin Detector - Monitoring</h1>
+
+<div class="card">
+  <div class="label">Prediction quality (from stored scans)</div>
+  <div id="quality">loading...</div>
+</div>
+
+<div class="card">
+  <div class="label">Retrain decision</div>
+  <div id="decision">loading...</div>
+</div>
+
+<div class="card">
+  <div class="label">Links</div>
+  <div><a href="/metrics">/metrics</a> (Prometheus format, system-level)</div>
+  <div><a href="/monitoring">/monitoring</a> (this page's JSON source)</div>
+</div>
+
+<script>
+fetch("/monitoring").then(r => r.json()).then(data => {
+  document.getElementById("quality").innerHTML =
+    `n_scans_considered: ${data.n_scans_considered}<br>` +
+    `mean_confidence: ${data.mean_confidence ?? "no scans yet"}`;
+  const el = document.getElementById("decision");
+  if (data.retrain_needed) {
+    el.innerHTML = `<span class="warn">retrain recommended</span><br><pre>${data.reasons.join("\n")}</pre>`;
+  } else {
+    el.innerHTML = `<span class="ok">no retrain needed</span>`;
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+outs:
+- md5: 6272185c1ed007974a40642d02f0cefe.dir
+  size: 177476913
+  nfiles: 2251
+  hash: md5
+  path: data_yolo

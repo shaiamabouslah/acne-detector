@@ -1,0 +1,6 @@
+outs:
+- md5: a4263fd971f1b7794958a7978ba4e966.dir
+  size: 22852
+  nfiles: 2
+  hash: md5
+  path: kb_sources

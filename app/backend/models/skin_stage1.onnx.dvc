@@ -1,0 +1,5 @@
+outs:
+- md5: 128d675216116eb7b7d26751b85e018b
+  size: 44965902
+  hash: md5
+  path: skin_stage1.onnx

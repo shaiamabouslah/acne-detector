@@ -2,8 +2,10 @@ import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 
 // localhost works for the web preview; Expo Go on a phone needs the computer's LAN IP
-// (same Wi-Fi network as the phone). Update this if your IP changes.
-export const API_BASE = Platform.OS === "web" ? "http://localhost:8000" : "http://192.168.1.13:8000";
+// (same Wi-Fi network as the phone). Set EXPO_PUBLIC_API_HOST in app/mobile/.env to
+// your current LAN IP if it changes - no code edit needed. See .env.example.
+const LAN_HOST = process.env.EXPO_PUBLIC_API_HOST || "192.168.0.136";
+export const API_BASE = Platform.OS === "web" ? "http://localhost:8000" : `http://${LAN_HOST}:8000`;
 
 const TOKEN_KEY = "skinapp_token";
 

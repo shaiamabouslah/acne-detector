@@ -1,0 +1,52 @@
+{
+  "overall_recall_crop_off": 0.3169,
+  "overall_recall_crop_on": 0.3202,
+  "n_gt_total": 2389,
+  "per_class": {
+    "acne": {
+      "recall_crop_off": 0.3786,
+      "recall_crop_on": 0.3818,
+      "n_gt": 1582
+    },
+    "blackhead": {
+      "recall_crop_off": 0.0182,
+      "recall_crop_on": 0.0182,
+      "n_gt": 55
+    },
+    "dark_circle": {
+      "recall_crop_off": 0.3548,
+      "recall_crop_on": 0.4194,
+      "n_gt": 31
+    },
+    "dark_spots": {
+      "recall_crop_off": 0.1492,
+      "recall_crop_on": 0.1524,
+      "n_gt": 315
+    },
+    "eye_bag": {
+      "recall_crop_off": 0.5152,
+      "recall_crop_on": 0.5152,
+      "n_gt": 33
+    },
+    "pores_dilates": {
+      "recall_crop_off": 0.2414,
+      "recall_crop_on": 0.2345,
+      "n_gt": 145
+    },
+    "rougeurs_sensibilite": {
+      "recall_crop_off": 0.0175,
+      "recall_crop_on": 0.0175,
+      "n_gt": 57
+    },
+    "whitehead": {
+      "recall_crop_off": 0.25,
+      "recall_crop_on": 0.25,
+      "n_gt": 48
+    },
+    "wrinkles": {
+      "recall_crop_off": 0.2764,
+      "recall_crop_on": 0.2846,
+      "n_gt": 123
+    }
+  }
+}

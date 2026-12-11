@@ -1,0 +1,98 @@
+schema: '2.0'
+stages:
+  ingest_kb:
+    cmd: python ingest_kb.py
+    deps:
+    - path: ingest_kb.py
+      hash: md5
+      md5: 55f49f6267b27d0f483f97794b7097a9
+      size: 4122
+    - path: kb_sources
+      hash: md5
+      md5: a4263fd971f1b7794958a7978ba4e966.dir
+      size: 22852
+      nfiles: 2
+    outs:
+    - path: kb_index
+      hash: md5
+      md5: 53733263c2125bbdb05449da1fbe8915.dir
+      size: 107867
+      nfiles: 3
+  eval_face_crop:
+    cmd: python eval_face_crop_impact.py
+    deps:
+    - path: ../../data_yolo
+      hash: md5
+      md5: 6272185c1ed007974a40642d02f0cefe.dir
+      size: 177476913
+      nfiles: 2251
+    - path: eval_face_crop_impact.py
+      hash: md5
+      md5: 90e686f425699a74f5c0244c37985e66
+      size: 5303
+    - path: models.py
+      hash: md5
+      md5: 11db53ba66e87df767d734b5ed034b71
+      size: 11142
+    - path: models/blaze_face_short_range.tflite
+      hash: md5
+      md5: a3dd6ec31725290770b97cec0cbf94c9
+      size: 229746
+    - path: models/skin_model.onnx
+      hash: md5
+      md5: bab46866fd14e2f80566f83cd7e12ea3
+      size: 33832093
+    - path: models/skin_stage1.onnx
+      hash: md5
+      md5: 128d675216116eb7b7d26751b85e018b
+      size: 44965902
+    - path: models/skin_stage2.onnx
+      hash: md5
+      md5: 13f74a201d0d64bcbd693a973a28c1ad
+      size: 44705295
+    outs:
+    - path: reports/face_crop_eval.json
+      hash: md5
+      md5: 5e9b78c7a1b746efff210035d53f767f
+      size: 1152
+  eval_framing_robustness:
+    cmd: python eval_framing_robustness.py
+    deps:
+    - path: ../../data_yolo
+      hash: md5
+      md5: 6272185c1ed007974a40642d02f0cefe.dir
+      size: 177476913
+      nfiles: 2251
+    - path: eval_face_crop_impact.py
+      hash: md5
+      md5: 90e686f425699a74f5c0244c37985e66
+      size: 5303
+    - path: eval_framing_robustness.py
+      hash: md5
+      md5: fac2f9d0f2aa5f841902c4d367d0fd02
+      size: 4378
+    - path: models.py
+      hash: md5
+      md5: 11db53ba66e87df767d734b5ed034b71
+      size: 11142
+    - path: models/blaze_face_short_range.tflite
+      hash: md5
+      md5: a3dd6ec31725290770b97cec0cbf94c9
+      size: 229746
+    - path: models/skin_model.onnx
+      hash: md5
+      md5: bab46866fd14e2f80566f83cd7e12ea3
+      size: 33832093
+    - path: models/skin_stage1.onnx
+      hash: md5
+      md5: 128d675216116eb7b7d26751b85e018b
+      size: 44965902
+    - path: models/skin_stage2.onnx
+      hash: md5
+      md5: 13f74a201d0d64bcbd693a973a28c1ad
+      size: 44705295
+    outs:
+    - path: reports/framing_robustness_eval.json
+      hash: md5
+      md5: 88741ceeea92a97f6992c247d73febb0
+      size: 519

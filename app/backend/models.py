@@ -3,8 +3,11 @@ and merges their outputs into one list of skin concerns per photo."""
 import json
 from pathlib import Path
 
+import mediapipe as mp
 import numpy as np
 import onnxruntime as ort
+from mediapipe.tasks import python as mp_tasks
+from mediapipe.tasks.python import vision as mp_vision
 from PIL import Image, ImageOps
 
 MODELS_DIR = Path(__file__).parent / "models"
@@ -16,6 +19,10 @@ PROV = ["CPUExecutionProvider"]
 _detector_s1 = None
 _detector_s2 = None
 _classifier = None
+
+FACE_DETECTOR_MODEL = MODELS_DIR / "blaze_face_short_range.tflite"
+FACE_CROP_MARGIN = 0.7  # expand the detected face box by this fraction on each side
+_face_detector = None
 
 # canonical concern id -> detector class name (None if the detector does not cover it)
 DETECTOR_TO_CANON = {
@@ -63,6 +70,51 @@ def _load():
         _classifier = ort.InferenceSession(str(MODELS_DIR / "skin_model.onnx"), providers=PROV)
 
 
+def _load_face_detector():
+    global _face_detector
+    if _face_detector is None and FACE_DETECTOR_MODEL.exists():
+        options = mp_vision.FaceDetectorOptions(
+            base_options=mp_tasks.BaseOptions(model_asset_path=str(FACE_DETECTOR_MODEL))
+        )
+        _face_detector = mp_vision.FaceDetector.create_from_options(options)
+
+
+def _crop_to_face(im):
+    """Crops to the detected face (with margin) before the detector/classifier
+    run, instead of feeding them the raw uploaded photo. Uncontrolled framing -
+    different zoom, distance, and background across user photos - is a major
+    source of the gap between in-distribution and external-photo accuracy, so
+    normalizing scale/position this way is the single biggest lever available
+    without retraining. Falls back to the untouched photo if no face is found
+    or the face model isn't available, so this never breaks the pipeline.
+
+    Returns (crop, offset_x, offset_y, crop_w, crop_h) in original-image pixel
+    coordinates, so callers can map detection boxes on the crop back to
+    normalized coordinates on the original photo."""
+    _load_face_detector()
+    W, H = im.size
+    if _face_detector is None:
+        return im, 0, 0, W, H
+    mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.asarray(im))
+    try:
+        result = _face_detector.detect(mp_image)
+    except Exception:
+        return im, 0, 0, W, H
+    if not result.detections:
+        return im, 0, 0, W, H
+
+    best = max(result.detections, key=lambda d: d.bounding_box.width * d.bounding_box.height)
+    bb = best.bounding_box
+    cx, cy = bb.origin_x + bb.width / 2, bb.origin_y + bb.height / 2
+    side = max(bb.width, bb.height) * (1 + 2 * FACE_CROP_MARGIN)
+
+    x0, y0 = max(0, int(cx - side / 2)), max(0, int(cy - side / 2))
+    x1, y1 = min(W, int(cx + side / 2)), min(H, int(cy + side / 2))
+    if x1 - x0 < 10 or y1 - y0 < 10:
+        return im, 0, 0, W, H
+    return im.crop((x0, y0, x1, y1)), x0, y0, x1 - x0, y1 - y0
+
+
 def _letterbox(im, size):
     s = size / max(im.width, im.height)
     w, h = round(im.width * s), round(im.height * s)
@@ -76,7 +128,8 @@ def _iou(a, b):
     lt = np.maximum(a[:, None, :2], b[None, :, :2])
     rb = np.minimum(a[:, None, 2:], b[None, :, 2:])
     inter = np.clip(rb - lt, 0, None).prod(2)
-    area = lambda x: (x[:, 2] - x[:, 0]) * (x[:, 3] - x[:, 1])
+    def area(x):
+        return (x[:, 2] - x[:, 0]) * (x[:, 3] - x[:, 1])
     return inter / (area(a)[:, None] + area(b)[None] - inter + 1e-9)
 
 
@@ -171,12 +224,29 @@ def _run_classifier(im):
     return out
 
 
+def _remap_box(box, ox, oy, cw, ch, W, H):
+    """Maps a box in crop-local normalized coordinates (as returned by
+    _run_detector on the face crop) back to normalized coordinates on the
+    original, uncropped photo - needed because the client overlays boxes on
+    the original photo, not on the internal face crop."""
+    x0, y0, x1, y1 = box
+    return [
+        (ox + x0 * cw) / W,
+        (oy + y0 * ch) / H,
+        (ox + x1 * cw) / W,
+        (oy + y1 * ch) / H,
+    ]
+
+
 def analyze(image_path):
     """Runs both models on one photo and returns a merged, de-duplicated verdict per concern."""
     _load()
     im = ImageOps.exif_transpose(Image.open(image_path)).convert("RGB")
-    det, near_miss = _run_detector(im)
-    cls = _run_classifier(im)
+    face_im, ox, oy, cw, ch = _crop_to_face(im)
+    det, near_miss = _run_detector(face_im)
+    cls = _run_classifier(face_im)
+    def remap_box(box):
+        return _remap_box(box, ox, oy, cw, ch, im.width, im.height)
 
     report = []
     for canon in ALL_CONCERNS:
@@ -195,7 +265,7 @@ def analyze(image_path):
             "near_miss": 0.0 if detected else round(max(near_miss.get(canon, 0.0), cls_score), 3),
             "status": CANON_STATUS.get(canon, "fair"),
             "source": source,
-            "boxes": [box for box, _ in det_boxes],
+            "boxes": [remap_box(box) for box, _ in det_boxes],
         })
     report.sort(key=lambda r: r["confidence"], reverse=True)
     return report

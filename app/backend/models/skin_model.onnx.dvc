@@ -1,0 +1,5 @@
+outs:
+- md5: bab46866fd14e2f80566f83cd7e12ea3
+  size: 33832093
+  hash: md5
+  path: skin_model.onnx

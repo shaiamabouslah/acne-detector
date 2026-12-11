@@ -1,0 +1,73 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  push:
+    tags: ["v*"]
+
+jobs:
+  build-and-push:
+    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # Real weights are DVC-tracked with a local-only remote right now (see
+      # docs/MLOPS.md point 1) - DVC_REMOTE_URL is not configured, so this
+      # step is a no-op today and the image serves without real ONNX
+      # weights (health check still passes; /scan would fail). Point this
+      # at a real remote (e.g. an S3 bucket) to make it do something.
+      - name: dvc pull (only if a real remote is configured)
+        if: env.DVC_REMOTE_URL != ''
+        env:
+          DVC_REMOTE_URL: ${{ secrets.DVC_REMOTE_URL }}
+        run: |
+          pip install dvc
+          dvc remote modify storage url "$DVC_REMOTE_URL"
+          dvc pull || echo "dvc pull failed, continuing with the fallback image"
+
+      - name: Build image
+        run: docker build -t skin-detector:ci .
+
+      - name: Start and smoke-test the image
+        run: |
+          docker run -d --name smoke -p 8000:8000 skin-detector:ci
+          for i in $(seq 1 10); do
+            if curl -sf http://localhost:8000/health; then echo OK; break; fi
+            sleep 3
+          done
+          curl -sf http://localhost:8000/health
+          curl -sf http://localhost:8000/metrics > /dev/null
+          docker logs smoke
+          docker stop smoke
+
+      - name: Log in to GHCR
+        if: github.ref_type == 'tag' || github.ref_name == 'main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag and push
+        if: github.ref_type == 'tag' || github.ref_name == 'main'
+        run: |
+          IMAGE=ghcr.io/${{ github.repository }}
+          SHA_TAG=$(echo "${{ github.sha }}" | cut -c1-8)
+          docker tag skin-detector:ci "$IMAGE:$SHA_TAG"
+          docker tag skin-detector:ci "$IMAGE:main"
+          docker push "$IMAGE:$SHA_TAG"
+          docker push "$IMAGE:main"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            VERSION="${{ github.ref_name }}"
+            docker tag skin-detector:ci "$IMAGE:$VERSION"
+            docker tag skin-detector:ci "$IMAGE:latest"
+            docker push "$IMAGE:$VERSION"
+            docker push "$IMAGE:latest"
+          fi

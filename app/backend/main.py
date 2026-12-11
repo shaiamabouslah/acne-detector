@@ -1,9 +1,19 @@
+import logging
+import os
 import shutil
+import sys
+import time
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
+from dotenv import load_dotenv
+
+load_dotenv()
+
+from fastapi import FastAPI, Depends, HTTPException, Request, Response, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -12,16 +22,77 @@ import models as cv_models
 import rag
 from database import User, Scan, ChatMessage, Conversation, init_db, get_db
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+from mlops.monitoring import load_recent_scan_confidences, retrain_decision  # noqa: E402
+
+logger = logging.getLogger("uvicorn.error")
+
 UPLOAD_DIR = Path(__file__).parent / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 
 app = FastAPI(title="Skin Scan API")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+# CORS only matters for the web preview (the native phone app isn't bound by it).
+# Default covers Expo's local web dev ports; add more via ALLOWED_ORIGINS in .env
+# (comma-separated) if you serve the web build from somewhere else.
+_DEFAULT_ORIGINS = ["http://localhost:8081", "http://localhost:19006", "http://localhost:8000"]
+_origins_env = os.environ.get("ALLOWED_ORIGINS")
+ALLOWED_ORIGINS = [o.strip() for o in _origins_env.split(",")] if _origins_env else _DEFAULT_ORIGINS
+app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_methods=["*"], allow_headers=["*"])
+
+REQUEST_COUNT = Counter("http_requests_total", "Total HTTP requests", ["method", "path", "status"])
+REQUEST_LATENCY = Histogram("http_request_duration_seconds", "Request latency in seconds", ["method", "path"])
+
+
+@app.middleware("http")
+async def metrics_middleware(request: Request, call_next):
+    start = time.time()
+    response = await call_next(request)
+    # labeled by route template (e.g. "/scan/{scan_id}"), never the resolved
+    # URL, so a caller can't inflate the number of label series by varying ids
+    route = request.scope.get("route")
+    path = route.path if route is not None else "unmatched"
+    REQUEST_COUNT.labels(request.method, path, response.status_code).inc()
+    REQUEST_LATENCY.labels(request.method, path).observe(time.time() - start)
+    return response
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.get("/metrics")
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
+@app.get("/monitoring")
+def monitoring():
+    confidences = load_recent_scan_confidences()
+    decision = retrain_decision()
+    return {
+        "n_scans_considered": len(confidences),
+        "mean_confidence": round(sum(confidences) / len(confidences), 3) if confidences else None,
+        "retrain_needed": decision["retrain_needed"],
+        "reasons": decision["reasons"],
+    }
+
+
+STATIC_DIR = Path(__file__).parent.parent.parent / "static"
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 @app.on_event("startup")
 def startup():
     init_db()
+    if not os.environ.get("SKINAPP_SECRET"):
+        logger.warning(
+            "SKINAPP_SECRET is not set - using the built-in dev secret from auth.py. "
+            "Set a real SKINAPP_SECRET in app/backend/.env before this is reachable "
+            "by anyone outside your own machine."
+        )
 
 
 class RegisterIn(BaseModel):

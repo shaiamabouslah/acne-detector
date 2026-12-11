@@ -1,15 +1,19 @@
 """Retrieval-augmented explanation chatbot.
 Retrieval: matches the user's free-text description, plus any concerns already
-found by the face scan, to entries of knowledge_base.json (no heavy vector DB
-needed for a small fixed set of categories); skin-type routines and a budget
-preference are retrieved the same way, from separate keyword sets.
-Generation: a small instruction-tuned model turns the retrieved facts into a
-natural answer; if the model can't be loaded (no torch/transformers, or no
-internet to fetch weights), falls back to a clear templated answer so the
-feature still works end to end."""
+found by the face scan, to entries of knowledge_base.json; skin-type routines
+and a budget preference are retrieved the same way, from separate keyword
+sets. On top of that, retrieval.py does semantic (embedding) search over real
+source documents ingested by ingest_kb.py, when any have been added.
+Generation: the Groq API turns the retrieved facts and document chunks into a
+natural answer; if GROQ_API_KEY isn't set or the call fails (no network, rate
+limit, etc.), falls back to a clear templated answer built straight from the
+knowledge base, so the feature still works end to end without it."""
 import json
+import os
 import re
 from pathlib import Path
+
+import retrieval
 
 KB = json.loads((Path(__file__).parent.parent / "knowledge_base.json").read_text(encoding="utf-8"))
 CONCERNS = KB["concerns"]
@@ -43,8 +47,9 @@ BUDGET_KEYWORDS = {
     "premium": ["budget confortable", "peu importe le prix", "haut de gamme", "premium", "gros budget"],
 }
 
-_generator = None
-_generator_unavailable = False
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
+_groq_client = None
+_groq_unavailable = False
 
 
 def retrieve(message: str, scan_concerns=None):
@@ -111,15 +116,38 @@ def opening_questions(scan_concerns) -> str:
     return " ".join(questions)
 
 
-def _load_generator():
-    global _generator, _generator_unavailable
-    if _generator is not None or _generator_unavailable:
+def _load_groq():
+    global _groq_client, _groq_unavailable
+    if _groq_client is not None or _groq_unavailable:
+        return
+    api_key = os.environ.get("GROQ_API_KEY")
+    if not api_key:
+        _groq_unavailable = True
         return
     try:
-        from transformers import pipeline
-        _generator = pipeline("text-generation", model="Qwen/Qwen2.5-0.5B-Instruct", device_map="cpu")
+        from groq import Groq
+        _groq_client = Groq(api_key=api_key)
     except Exception:
-        _generator_unavailable = True
+        _groq_unavailable = True
+
+
+def _call_groq(system_prompt: str, user_content: str) -> str | None:
+    _load_groq()
+    if _groq_client is None:
+        return None
+    try:
+        resp = _groq_client.chat.completions.create(
+            model=GROQ_MODEL,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_content},
+            ],
+            max_tokens=500,
+            temperature=0.3,
+        )
+        return (resp.choices[0].message.content or "").strip()
+    except Exception:
+        return None
 
 
 def _budget_line(entry: dict, budget: str | None) -> str:
@@ -185,9 +213,9 @@ def answer(message: str, scan_concerns=None, profile: dict | None = None):
     hits = retrieve(message, scan_concerns)
     skin_type_hit = retrieve_skin_type(message, profile)
     budget = detect_budget(message)
+    chunks = retrieval.retrieve_chunks(message)
     template = _template_answer(message, hits, skin_type_hit, budget)
-    _load_generator()
-    if _generator is None or not (hits or skin_type_hit):
+    if not (hits or skin_type_hit or chunks):
         return template
 
     fact_lines = []
@@ -207,30 +235,31 @@ def answer(message: str, scan_concerns=None, profile: dict | None = None):
             f"- Type de peau ({s_entry['label_fr']}): comment le reconnaître: {s_entry['symptoms']} ; "
             f"routine matin: {s_entry['routine']['matin']} ; routine soir: {s_entry['routine']['soir']}"
         )
+    for c in chunks:
+        fact_lines.append(f"- (source : {c['source']}) {c['text']}")
     facts = "\n".join(fact_lines)
     profile_line = _profile_line(profile)
-    chat = [
-        {"role": "system", "content": (
-            f"Tu es {ASSISTANT_NAME}, une assistante qui explique des problèmes de peau de façon claire, "
-            "bienveillante et prudente, en français, sans poser de diagnostic médical. Utilise uniquement les "
-            "faits donnés par l'utilisateur, et adapte le ton à son profil s'il est fourni (âge, type de peau, "
-            "poids) et à son budget si mentionné, sans jamais le citer comme un diagnostic. Signale les cautions "
-            "médicamenteuses si elles sont fournies dans les faits. N'invente jamais de nom de marque ou de "
-            "produit précis qui ne figure pas dans les faits fournis. Réponds une seule fois, en 3 à 5 phrases "
-            "maximum, puis arrête-toi : jamais de commentaire sur ta propre réponse, jamais de tour de "
-            "conversation supplémentaire."
-        )},
-        {"role": "user", "content": f"{profile_line}\nMessage: {message}\n\nFaits à utiliser:\n{facts}".strip()},
-    ]
-    try:
-        out = _generator(chat, max_new_tokens=220, do_sample=False)[0]["generated_text"]
-        generated = out[-1]["content"].strip() if isinstance(out, list) else str(out).strip()
-        generated = re.sub(r"\n{3,}", "\n\n", generated)
-        if len(generated) < 20 or _looks_like_refusal(generated):
-            return template
-        return generated + f"\n\n{KB['disclaimer']}"
-    except Exception:
+
+    system_prompt = (
+        f"Tu es {ASSISTANT_NAME}, une assistante qui explique des problèmes de peau de façon claire, "
+        "bienveillante et prudente, en français, sans poser de diagnostic médical. Base ta réponse en priorité "
+        "sur les extraits de documents sources fournis (plus fiables, à privilégier en cas de contradiction), "
+        "sinon sur les autres faits donnés. N'utilise aucune autre connaissance. Adapte le ton à son profil "
+        "s'il est fourni (âge, type de peau, poids) et à son budget si mentionné, sans jamais le citer comme un "
+        "diagnostic. Signale les cautions médicamenteuses si elles sont fournies dans les faits. N'invente "
+        "jamais de nom de marque, de produit précis ou de fait qui ne figure pas dans les faits fournis. "
+        "Réponds une seule fois, en 3 à 5 phrases maximum, puis arrête-toi : jamais de commentaire sur ta "
+        "propre réponse, jamais de tour de conversation supplémentaire."
+    )
+    user_content = f"{profile_line}\nMessage: {message}\n\nFaits à utiliser:\n{facts}".strip()
+
+    generated = _call_groq(system_prompt, user_content)
+    if not generated:
         return template
+    generated = re.sub(r"\n{3,}", "\n\n", generated)
+    if len(generated) < 20 or _looks_like_refusal(generated):
+        return template
+    return generated + f"\n\n{KB['disclaimer']}"
 
 
 _REFUSAL_PATTERNS = (

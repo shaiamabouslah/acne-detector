@@ -9,13 +9,25 @@ app/backend/uvicorn.log
 app/backend/uploads/*
 !app/backend/uploads/.gitkeep
 
-# Training data / build artifacts (large, not needed to run the app)
-data_yolo/
+# RAG knowledge-base source documents: DVC-tracked (app/backend/.gitignore has
+# the actual ignore rule DVC generated), not plain git, since they may be
+# copyrighted and this repo is public - DVC's remote is local-only, so the
+# content never reaches GitHub, only the small .dvc pointer file does.
+# kb_index/ is a dvc.yaml pipeline output (see ingest_kb stage), ignored here
+# until it's produced; dvc.yaml/dvc.lock track it once `dvc repro` runs.
+app/backend/kb_index/
+
+# Secrets
+.env
+
+# Training data / model results: DVC-tracked (data_yolo.dvc, results_run1.dvc,
+# results_run2.dvc), not plain git - see docs/MLOPS.md point 1.
+/data_yolo
+/results_run1
+/results_run2
 my_photos/
 my_photos2/
 release/
-results_run1/
-results_run2/
 skin_detector_data.zip
 yolov8n.pt
 
@@ -44,3 +56,19 @@ yarn-error.*
 .DS_Store
 *.pem
 .env*.local
+
+# test/coverage output
+.coverage
+coverage.xml
+junit.xml
+.pytest_cache/
+/reports/
+
+# Prefect's local/ephemeral server state
+.prefect/
+
+# MLflow local tracking store (sqlite backend + file artifact store) - not
+# shared via git or DVC; see docs/MLOPS.md for the limitation this implies.
+/mlflow.db
+/mlruns/
+/mlartifacts/

@@ -1,0 +1,11 @@
+# MLOps tooling: data/model versioning, experiment tracking, orchestration,
+# monitoring. Not needed to serve the app (see app/backend/requirements.txt);
+# installed separately, documented in docs/MLOPS.md.
+dvc>=3.67.0
+mlflow>=3.18.0
+prefect>=3.0.0
+prometheus-client>=0.21.0
+ruff>=0.8.0
+pytest-cov>=6.0.0
+opencv-python-headless>=4.10.0
+scipy>=1.14.0

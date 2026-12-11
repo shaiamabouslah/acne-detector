@@ -1,0 +1,9 @@
+line-length = 120
+extend-exclude = ["*.ipynb"]
+
+[lint]
+select = ["E", "F", "W"]
+ignore = [
+    "E402",  # standalone scripts need sys.path.insert / load_dotenv() before their imports
+    "E501",  # line length handled by line-length above, not worth hard-failing CI on
+]

@@ -1,0 +1,5 @@
+outs:
+- md5: a3dd6ec31725290770b97cec0cbf94c9
+  size: 229746
+  hash: md5
+  path: blaze_face_short_range.tflite

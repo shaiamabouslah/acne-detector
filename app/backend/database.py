@@ -3,7 +3,7 @@ like a real multi-user product instead of a single-shot demo script."""
 import datetime as dt
 from pathlib import Path
 
-from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, ForeignKey, JSON, Boolean, text
+from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, ForeignKey, JSON, text
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
 DB_PATH = Path(__file__).parent / "app.db"

@@ -1,0 +1,40 @@
+stages:
+  ingest_kb:
+    wdir: app/backend
+    cmd: python ingest_kb.py
+    deps:
+      - ingest_kb.py
+      - kb_sources
+    outs:
+      - kb_index
+
+  eval_face_crop:
+    wdir: app/backend
+    cmd: python eval_face_crop_impact.py
+    deps:
+      - eval_face_crop_impact.py
+      - models.py
+      - models/skin_stage1.onnx
+      - models/skin_stage2.onnx
+      - models/skin_model.onnx
+      - models/blaze_face_short_range.tflite
+      - ../../data_yolo
+    metrics:
+      - reports/face_crop_eval.json:
+          cache: false
+
+  eval_framing_robustness:
+    wdir: app/backend
+    cmd: python eval_framing_robustness.py
+    deps:
+      - eval_framing_robustness.py
+      - eval_face_crop_impact.py
+      - models.py
+      - models/skin_stage1.onnx
+      - models/skin_stage2.onnx
+      - models/skin_model.onnx
+      - models/blaze_face_short_range.tflite
+      - ../../data_yolo
+    metrics:
+      - reports/framing_robustness_eval.json:
+          cache: false
