@@ -171,7 +171,7 @@ export async function concernsScope(): Promise<Record<string, { label_fr: string
   return handle(res);
 }
 
-export type RoutineProduct = { id: string; label: string; price_tnd: number; tier: string; reason: string };
+export type RoutineProduct = { id: string; label: string; price_tnd: number; tier: string; kind: string; reason: string };
 export type RoutineSkipped = { id: string; label: string; skip_cause: string };
 export type Routine = {
   products: RoutineProduct[];
@@ -183,6 +183,7 @@ export type Routine = {
 
 export type ConcernScore = { id: string; label: string; severity: number; detected: boolean };
 export type RadarPoint = { id: string; label: string; clarity: number };
+export type ConcernAnalysis = { id: string; label: string; severity: number; symptoms: string; causes: string; care_general: string };
 
 export type Dashboard =
   | { has_scan: false }
@@ -193,6 +194,7 @@ export type Dashboard =
       concern_scores: ConcernScore[];
       radar: RadarPoint[];
       history: { created_at: string; health_score: number }[];
+      analysis: ConcernAnalysis[];
       routine: Routine;
     };
 

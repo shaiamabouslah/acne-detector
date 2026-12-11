@@ -1,8 +1,13 @@
-"""Generic routine-step catalog used to turn a scan into a concrete,
-budget-aware routine. Item names are generic product categories with
-estimated Tunisian parapharmacy price ranges (TND) - not real brand or
-product data, since no such catalog exists for this project (same rule
-rag.py already follows: never invent an unprovided brand name)."""
+"""Routine-step catalog used to turn a scan into a concrete, budget-aware
+routine. Items are real products sold in Tunisian pharmacies/parapharmacies
+(La Roche-Posay, Avène, Bioderma, Vichy, Cetaphil) - researched via Tunisian
+price-comparison sites (primini.tn, spacenet.tn). Prices are approximate:
+the same product's listed price varied by 20-40% across sites/dates during
+research, so treat `price_tnd` as indicative, not a live quote - the user
+should confirm the price in-store before buying. `kind` picks which
+illustrated container shape the app draws for the item (bottle/tube/dropper/
+jar/rollon); there are no product photos, to avoid implying a specific
+pack design or promotion that isn't what's actually on the shelf."""
 
 CONCERN_LABELS_FR = {
     "acne": "Acné", "blackhead": "Points noirs", "whitehead": "Points blancs",
@@ -12,46 +17,47 @@ CONCERN_LABELS_FR = {
 
 # always suggested regardless of detected concerns
 BASE_STEPS = [
-    {"id": "cleanser", "label": "Nettoyant doux visage", "price_tnd": 18.0, "tier": "economique"},
-    {"id": "spf", "label": "Protection solaire SPF50", "price_tnd": 25.0, "tier": "economique"},
+    {"id": "cleanser_eco", "label": "Cetaphil Lotion Nettoyante 236 ml", "price_tnd": 35.0, "tier": "economique", "kind": "bottle"},
+    {"id": "spf_eco", "label": "La Roche-Posay Anthelios Dermo-Pediatrics SPF50+ 50 ml", "price_tnd": 33.0, "tier": "economique", "kind": "tube"},
 ]
 
-# one or two generic options per concern, cheap (economique) and pricier (premium)
+# real eco/premium pair per concern; ids shared across concerns on purpose
+# when the same real product treats both (routine.py merges duplicates)
 CONCERN_PRODUCTS = {
     "acne": [
-        {"id": "acne_eco", "label": "Gel nettoyant anti-imperfections", "price_tnd": 22.0, "tier": "economique"},
-        {"id": "acne_premium", "label": "Sérum ciblé anti-acné (niacinamide)", "price_tnd": 55.0, "tier": "premium"},
+        {"id": "sebium_moussant", "label": "Bioderma Sébium Gel Moussant 200 ml", "price_tnd": 35.0, "tier": "economique", "kind": "bottle"},
+        {"id": "effaclar_exfoliant_400", "label": "La Roche-Posay Effaclar Gel Exfoliant 400 ml", "price_tnd": 66.0, "tier": "premium", "kind": "bottle"},
     ],
     "blackhead": [
-        {"id": "blackhead_eco", "label": "Exfoliant doux (acide salicylique)", "price_tnd": 28.0, "tier": "economique"},
-        {"id": "blackhead_premium", "label": "Masque purifiant à l'argile", "price_tnd": 45.0, "tier": "premium"},
+        {"id": "cetaphil_sa_236", "label": "Cetaphil Gel Nettoyant Exfoliant Doux SA 236 ml", "price_tnd": 38.0, "tier": "economique", "kind": "bottle"},
+        {"id": "effaclar_exfoliant_400", "label": "La Roche-Posay Effaclar Gel Exfoliant 400 ml", "price_tnd": 66.0, "tier": "premium", "kind": "bottle"},
     ],
     "whitehead": [
-        {"id": "whitehead_eco", "label": "Nettoyant exfoliant doux", "price_tnd": 24.0, "tier": "economique"},
-        {"id": "whitehead_premium", "label": "Sérum exfoliant AHA/BHA", "price_tnd": 60.0, "tier": "premium"},
+        {"id": "sebium_moussant", "label": "Bioderma Sébium Gel Moussant 200 ml", "price_tnd": 35.0, "tier": "economique", "kind": "bottle"},
+        {"id": "effaclar_exfoliant_400", "label": "La Roche-Posay Effaclar Gel Exfoliant 400 ml", "price_tnd": 66.0, "tier": "premium", "kind": "bottle"},
     ],
     "dark_spots": [
-        {"id": "darkspots_eco", "label": "Crème à la vitamine C", "price_tnd": 30.0, "tier": "economique"},
-        {"id": "darkspots_premium", "label": "Sérum concentré anti-taches", "price_tnd": 70.0, "tier": "premium"},
+        {"id": "mela_b3_200", "label": "La Roche-Posay Mela B3 Soin Anti-Taches 200 ml", "price_tnd": 45.0, "tier": "economique", "kind": "bottle"},
+        {"id": "pigmentclar_serum_30", "label": "La Roche-Posay Pigmentclar Sérum 30 ml", "price_tnd": 135.0, "tier": "premium", "kind": "dropper"},
     ],
     "pores_dilates": [
-        {"id": "pores_eco", "label": "Toner resserrant pores", "price_tnd": 20.0, "tier": "economique"},
-        {"id": "pores_premium", "label": "Sérum niacinamide 10%", "price_tnd": 50.0, "tier": "premium"},
+        {"id": "cetaphil_sa_236", "label": "Cetaphil Gel Nettoyant Exfoliant Doux SA 236 ml", "price_tnd": 38.0, "tier": "economique", "kind": "bottle"},
+        {"id": "sebium_pore_refiner", "label": "Bioderma Sébium Pore Refiner 30 ml", "price_tnd": 60.0, "tier": "premium", "kind": "dropper"},
     ],
     "wrinkles": [
-        {"id": "wrinkles_eco", "label": "Crème hydratante anti-âge", "price_tnd": 35.0, "tier": "economique"},
-        {"id": "wrinkles_premium", "label": "Sérum au rétinol", "price_tnd": 80.0, "tier": "premium"},
+        {"id": "liftactiv_retinol_30", "label": "Vichy Liftactiv Retinol Specialist Sérum 30 ml", "price_tnd": 39.0, "tier": "economique", "kind": "dropper"},
+        {"id": "liftactiv_supreme_20", "label": "Vichy Liftactiv Supreme Sérum 20 ml", "price_tnd": 165.0, "tier": "premium", "kind": "dropper"},
     ],
     "eye_bag": [
-        {"id": "eyebag_eco", "label": "Roll-on contour des yeux rafraîchissant", "price_tnd": 20.0, "tier": "economique"},
-        {"id": "eyebag_premium", "label": "Crème contour des yeux à la caféine", "price_tnd": 48.0, "tier": "premium"},
+        {"id": "avene_yeux_apaisant_10", "label": "Avène Crème Apaisante Contour des Yeux 10 ml", "price_tnd": 33.0, "tier": "economique", "kind": "jar"},
+        {"id": "avene_microlift_yeux_15", "label": "Avène Hyaluron Activ Micro-Lift Yeux & Lèvres 15 ml", "price_tnd": 98.0, "tier": "premium", "kind": "jar"},
     ],
     "rougeurs_sensibilite": [
-        {"id": "redness_eco", "label": "Crème apaisante sans parfum", "price_tnd": 26.0, "tier": "economique"},
-        {"id": "redness_premium", "label": "Sérum apaisant au centella asiatica", "price_tnd": 58.0, "tier": "premium"},
+        {"id": "avene_eau_thermale_150", "label": "Avène Eau Thermale Spray 150 ml", "price_tnd": 24.0, "tier": "economique", "kind": "bottle"},
+        {"id": "bioderma_sensibio_ar_40", "label": "Bioderma Sensibio AR Crème 40 ml", "price_tnd": 50.0, "tier": "premium", "kind": "tube"},
     ],
     "dark_circle": [
-        {"id": "darkcircle_eco", "label": "Roll-on contour des yeux rafraîchissant", "price_tnd": 20.0, "tier": "economique"},
-        {"id": "darkcircle_premium", "label": "Crème contour des yeux à la vitamine K", "price_tnd": 52.0, "tier": "premium"},
+        {"id": "avene_yeux_apaisant_10", "label": "Avène Crème Apaisante Contour des Yeux 10 ml", "price_tnd": 33.0, "tier": "economique", "kind": "jar"},
+        {"id": "pigmentclar_yeux_15", "label": "La Roche-Posay Pigmentclar Yeux 15 ml", "price_tnd": 115.0, "tier": "premium", "kind": "jar"},
     ],
 }

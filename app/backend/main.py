@@ -270,6 +270,26 @@ def _concern_scores(result: list) -> list[dict]:
     return scores
 
 
+def _concern_analysis(result: list) -> list[dict]:
+    """Per-detected-concern explanation (symptoms/causes/care) pulled from
+    the same knowledge base rag.py uses for the chatbot - nothing generated
+    for this screen, so the analysis never says more than the KB knows."""
+    items = []
+    for c in result:
+        if not c.get("detected"):
+            continue
+        kb = rag.CONCERNS.get(c["id"], {})
+        items.append({
+            "id": c["id"],
+            "label": CONCERN_LABELS_FR.get(c["id"], c["id"]),
+            "severity": round(c["confidence"] * 100),
+            "symptoms": kb.get("symptoms", ""),
+            "causes": kb.get("causes", ""),
+            "care_general": kb.get("care_general", ""),
+        })
+    return items
+
+
 @app.get("/dashboard")
 def dashboard(user: User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     scans = db.query(Scan).filter(Scan.user_id == user.id).order_by(Scan.created_at.desc()).limit(8).all()
@@ -294,6 +314,7 @@ def dashboard(user: User = Depends(auth.get_current_user), db: Session = Depends
         "concern_scores": concern_scores,
         "radar": radar,
         "history": history,
+        "analysis": _concern_analysis(latest.result),
         "routine": routine_engine.build_routine(latest.result),
     }
 

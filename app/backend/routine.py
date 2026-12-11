@@ -18,13 +18,21 @@ def build_routine(concerns, budget_tnd=None, max_products=None):
     detected = sorted((c for c in concerns if c.get("detected")), key=lambda c: c["confidence"], reverse=True)
 
     chosen, skipped, total = [], [], 0.0
+    chosen_by_id = {}
 
     def try_add(option, reason):
         nonlocal total
+        existing = chosen_by_id.get(option["id"])
+        if existing is not None:
+            if reason not in existing["reason"]:
+                existing["reason"] = f"{existing['reason']}, {reason}"
+            return
         if max_products is not None and len(chosen) >= max_products:
             skipped.append({**option, "reason": reason, "skip_cause": "limite de produits atteinte"})
             return
-        chosen.append({**option, "reason": reason})
+        entry = {**option, "reason": reason}
+        chosen.append(entry)
+        chosen_by_id[option["id"]] = entry
         total += option["price_tnd"]
 
     for step in BASE_STEPS:

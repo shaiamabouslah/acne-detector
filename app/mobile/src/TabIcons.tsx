@@ -3,7 +3,7 @@ import { View, Text } from "react-native";
 import Svg, { Path, Circle } from "react-native-svg";
 import { colors, fonts } from "./theme";
 
-export type IconName = "home" | "scan" | "chat" | "profile" | "dashboard";
+export type IconName = "home" | "scan" | "chat" | "profile";
 
 function IconPaths({ name, color }: { name: IconName; color: string }) {
   if (name === "home") {
@@ -24,15 +24,6 @@ function IconPaths({ name, color }: { name: IconName; color: string }) {
         <Path d="M5 15V17.5A1.5 1.5 0 0 0 6.5 19H9" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
         <Path d="M15 19H17.5A1.5 1.5 0 0 0 19 17.5V15" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
         <Circle cx={12} cy={12} r={2.6} stroke={color} strokeWidth={1.7} />
-      </>
-    );
-  }
-  if (name === "dashboard") {
-    return (
-      <>
-        <Path d="M12 12L12 5.3" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
-        <Path d="M4.5 16.5A8.6 8.6 0 0 1 12 4.5A8.6 8.6 0 0 1 19.5 16.5" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
-        <Path d="M4.5 16.5H19.5" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
       </>
     );
   }
