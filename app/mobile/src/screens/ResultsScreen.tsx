@@ -22,9 +22,12 @@ export default function ResultsScreen({ route, navigation }: any) {
     setOpening(true);
     try {
       const { conversation_id } = await api.openChatForScan(scanId);
-      navigation.navigate("Assistant", { scanId, conversationId: conversation_id });
+      // Results lives in the root stack, outside the tab navigator - navigating
+      // straight to "Assistant" (a tab) with params silently no-ops there, so we
+      // have to address it through the tab navigator's own route, "Main".
+      navigation.navigate("Main", { screen: "Assistant", params: { scanId, conversationId: conversation_id } });
     } catch {
-      navigation.navigate("Assistant", { scanId });
+      navigation.navigate("Main", { screen: "Assistant", params: { scanId } });
     } finally {
       setOpening(false);
     }
@@ -58,7 +61,7 @@ export default function ResultsScreen({ route, navigation }: any) {
         }
         renderItem={({ item }) => (
           <Pressable
-            onPress={() => navigation.navigate("Assistant", { scanId, prefill: `Explique-moi ce que signifie "${LABELS[item.id]}" sur mon scan.` })}
+            onPress={() => navigation.navigate("Main", { screen: "Assistant", params: { scanId, prefill: `Explique-moi ce que signifie "${LABELS[item.id]}" sur mon scan.` } })}
           >
             <Card style={{ marginBottom: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
               <View>

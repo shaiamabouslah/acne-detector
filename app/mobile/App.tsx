@@ -1,5 +1,5 @@
 import React from "react";
-import { View, ActivityIndicator } from "react-native";
+import { View, ActivityIndicator, Platform } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -13,6 +13,7 @@ import RegisterScreen from "./src/screens/RegisterScreen";
 import HomeScreen from "./src/screens/HomeScreen";
 import ScanScreen from "./src/screens/ScanScreen";
 import ResultsScreen from "./src/screens/ResultsScreen";
+import RoutineScreen from "./src/screens/RoutineScreen";
 import ChatScreen from "./src/screens/ChatScreen";
 import ProfileScreen from "./src/screens/ProfileScreen";
 import NotificationsScreen from "./src/screens/NotificationsScreen";
@@ -21,6 +22,31 @@ import TabIcon from "./src/TabIcons";
 const AuthStack = createNativeStackNavigator();
 const RootStack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
+
+// On web, the app is still a phone UI - render it inside a phone-shaped frame
+// instead of stretching across the whole browser window. Native builds already
+// run full-screen on a real phone, so this is a no-op there.
+function PhoneFrame({ children }: { children: React.ReactNode }) {
+  if (Platform.OS !== "web") return <>{children}</>;
+  return (
+    <View style={{ flex: 1, minHeight: "100vh" as any, alignItems: "center", justifyContent: "center", backgroundColor: "#2b2b2b" }}>
+      <View
+        style={{
+          width: 390,
+          height: 844,
+          borderRadius: 40,
+          borderWidth: 10,
+          borderColor: "#111",
+          overflow: "hidden",
+          backgroundColor: colors.cream,
+          boxShadow: "0 20px 60px rgba(0,0,0,0.5)" as any,
+        }}
+      >
+        {children}
+      </View>
+    </View>
+  );
+}
 
 function AuthNavigator() {
   return (
@@ -50,6 +76,11 @@ function AppNavigator() {
         name="Results"
         component={ResultsScreen}
         options={{ headerShown: true, title: "Résultats", headerStyle: { backgroundColor: colors.cream }, headerTitleStyle: { fontFamily: fonts.heading } }}
+      />
+      <RootStack.Screen
+        name="Routine"
+        component={RoutineScreen}
+        options={{ headerShown: true, title: "Routine", headerStyle: { backgroundColor: colors.cream }, headerTitleStyle: { fontFamily: fonts.heading } }}
       />
       <RootStack.Screen
         name="Notifications"
@@ -82,8 +113,10 @@ export default function App() {
     );
   }
   return (
-    <AuthProvider>
-      <Root />
-    </AuthProvider>
+    <PhoneFrame>
+      <AuthProvider>
+        <Root />
+      </AuthProvider>
+    </PhoneFrame>
   );
 }

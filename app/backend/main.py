@@ -37,7 +37,7 @@ app = FastAPI(title="Skin Scan API")
 # CORS only matters for the web preview (the native phone app isn't bound by it).
 # Default covers Expo's local web dev ports; add more via ALLOWED_ORIGINS in .env
 # (comma-separated) if you serve the web build from somewhere else.
-_DEFAULT_ORIGINS = ["http://localhost:8081", "http://localhost:19006", "http://localhost:8000"]
+_DEFAULT_ORIGINS = [f"http://localhost:{p}" for p in (8000, 8081, 8082, 8011, 8012, 19006)]
 _origins_env = os.environ.get("ALLOWED_ORIGINS")
 ALLOWED_ORIGINS = [o.strip() for o in _origins_env.split(",")] if _origins_env else _DEFAULT_ORIGINS
 app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_methods=["*"], allow_headers=["*"])

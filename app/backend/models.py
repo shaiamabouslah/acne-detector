@@ -10,6 +10,22 @@ from mediapipe.tasks import python as mp_tasks
 from mediapipe.tasks.python import vision as mp_vision
 from PIL import Image, ImageOps
 
+# registers AVIF/HEIC decoders with Pillow as a side effect of importing them -
+# stock Pillow can only open JPEG/PNG/etc, and browsers/phone cameras increasingly
+# save photos in these formats even under a .jpg name, which 500'd every upload.
+# Optional: the eval/DVC scripts that also import this module run under a
+# separate (global) Python env that may not have these installed yet, and
+# AVIF/HEIC support shouldn't be a hard requirement to load the CV models.
+try:
+    import pillow_avif  # noqa: F401
+except ImportError:
+    pass
+try:
+    import pillow_heif
+    pillow_heif.register_heif_opener()
+except ImportError:
+    pass
+
 MODELS_DIR = Path(__file__).parent / "models"
 DET_META = json.loads((MODELS_DIR / "detector_metadata.json").read_text())
 CLS_META = json.loads((MODELS_DIR / "classifier_metadata.json").read_text())

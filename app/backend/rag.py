@@ -248,8 +248,11 @@ def answer(message: str, scan_concerns=None, profile: dict | None = None):
         "s'il est fourni (âge, type de peau, poids) et à son budget si mentionné, sans jamais le citer comme un "
         "diagnostic. Signale les cautions médicamenteuses si elles sont fournies dans les faits. N'invente "
         "jamais de nom de marque, de produit précis ou de fait qui ne figure pas dans les faits fournis. "
-        "Réponds une seule fois, en 3 à 5 phrases maximum, puis arrête-toi : jamais de commentaire sur ta "
-        "propre réponse, jamais de tour de conversation supplémentaire."
+        "Réponds une seule fois, en 2 à 3 phrases maximum (sois concise), puis arrête-toi : jamais de "
+        "commentaire sur ta propre réponse, jamais de tour de conversation supplémentaire. Dès que tu "
+        "nommes plusieurs choses (étapes, produits, conseils, ingrédients...), mets-les en liste à puces "
+        "- une par ligne, commençant par \"- \" - au lieu de les énumérer dans une phrase ; sinon reste en "
+        "texte simple, sans aucun autre symbole de mise en forme (pas de markdown, pas de titres, pas de gras)."
     )
     user_content = f"{profile_line}\nMessage: {message}\n\nFaits à utiliser:\n{facts}".strip()
 

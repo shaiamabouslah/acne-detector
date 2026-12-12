@@ -110,8 +110,15 @@ export type Concern = {
 
 export async function uploadScan(uri: string): Promise<{ scan_id: number; result: Concern[] }> {
   const form = new FormData();
-  // @ts-ignore - React Native's fetch accepts this file-like shape
-  form.append("file", { uri, name: "photo.jpg", type: "image/jpeg" });
+  if (Platform.OS === "web") {
+    // the RN {uri, name, type} shape below only works with RN's native fetch
+    // polyfill - a real browser needs an actual Blob/File appended instead.
+    const blob = await (await fetch(uri)).blob();
+    form.append("file", blob, "photo.jpg");
+  } else {
+    // @ts-ignore - React Native's fetch accepts this file-like shape
+    form.append("file", { uri, name: "photo.jpg", type: "image/jpeg" });
+  }
   const res = await fetch(`${API_BASE}/scan`, {
     method: "POST",
     headers: await authHeaders(),
