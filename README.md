@@ -26,13 +26,14 @@ Skin Detector is a facial skin-analysis project with:
 app/
   backend/       FastAPI API, SQLite database, ONNX inference, and RAG assistant
   mobile/        Expo / React Native application
-build_notebook.py
-build_twostage.py
-convert_to_yolo.py
-fetch_commons.py
-run_local.py
-skin_detector.ipynb
-skin_twostage.ipynb
+training/
+  build_notebook.py
+  build_twostage.py
+  convert_to_yolo.py
+  fetch_commons.py
+  run_local.py
+  skin_detector.ipynb
+  skin_twostage.ipynb
 data_yolo/       Prepared YOLO dataset (when available)
 release/         Exported detector metadata and ONNX model
 results_run1/    One-stage training results
@@ -134,16 +135,16 @@ The detector and classifier results are combined for one concern report. Boundin
 
 Two Kaggle-ready notebook builders are included:
 
-- [build_notebook.py](build_notebook.py) builds `skin_detector.ipynb` for the one-stage detector.
-- [build_twostage.py](build_twostage.py) builds `skin_twostage.ipynb` for the detector-plus-crop-classifier pipeline.
-- [convert_to_yolo.py](convert_to_yolo.py) converts the source COCO exports into the grouped YOLO dataset layout.
-- [run_local.py](run_local.py) executes notebook code cells locally in one Python namespace for basic validation.
+- [training/build_notebook.py](training/build_notebook.py) builds `skin_detector.ipynb` for the one-stage detector.
+- [training/build_twostage.py](training/build_twostage.py) builds `skin_twostage.ipynb` for the detector-plus-crop-classifier pipeline.
+- [training/convert_to_yolo.py](training/convert_to_yolo.py) converts the source COCO exports into the grouped YOLO dataset layout.
+- [training/run_local.py](training/run_local.py) executes notebook code cells locally in one Python namespace for basic validation.
 
-Example notebook generation:
+Example notebook generation (from the project root):
 
 ```powershell
-py build_notebook.py
-py build_twostage.py
+py training\build_notebook.py
+py training\build_twostage.py
 ```
 
 The notebook scripts support `SKIN_PRESET=demo` or `SKIN_PRESET=fast` and use `SKIN_WORK` to select an output directory.
@@ -181,7 +182,7 @@ The answer is guidance, not a diagnosis.
 ## Known limitations
 
 - The CV detector only reliably recognizes a photo subset of 7 of its trained classes; "pores dilatés" and "rougeurs/sensibilité" are wired in but tagged `experimental` and noticeably weaker, since the model itself reports lower confidence on them.
-- Detector precision was validated at AUROC 0.86-0.96 on its own training distribution. The commonly-cited "0.69-0.80 external" figure is from the training pipeline's own robustness test (`build_twostage.py`, section 9): the *same* labeled test photos, re-scored after synthetic degradation (darkened, blurred, JPEG-compressed, downscaled) - it measures robustness to image quality, not accuracy on genuinely different real-world framing/backgrounds, which was never actually measured against ground truth.
+- Detector precision was validated at AUROC 0.86-0.96 on its own training distribution. The commonly-cited "0.69-0.80 external" figure is from the training pipeline's own robustness test (`training/build_twostage.py`, section 9): the *same* labeled test photos, re-scored after synthetic degradation (darkened, blurred, JPEG-compressed, downscaled) - it measures robustness to image quality, not accuracy on genuinely different real-world framing/backgrounds, which was never actually measured against ground truth.
 - To close that different, previously-unmeasured gap, `models.py` now crops to the detected face (MediaPipe) before running the CV models, normalizing scale/framing across photos. `eval_face_crop_impact.py` confirms this doesn't regress the one existing benchmark (overall recall 0.317 -> 0.320, a wash - expected, since that test set is already pre-cropped). `eval_framing_robustness.py` then directly tests the variable the fix targets, by pasting each labeled test photo onto a bigger padded canvas at a random offset (ground-truth boxes transformed by the same math) to simulate standing further back/off-center, at increasing severity:
 
   | face occupies | recall, crop off | recall, crop on |

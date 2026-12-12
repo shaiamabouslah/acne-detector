@@ -15,7 +15,7 @@ from PIL import Image, ImageOps
 
 AUDIT = Path(r"C:\Users\HP\Desktop\facial-skin-audit")
 RAW = AUDIT / "data" / "raw"
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "data_yolo"
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent.parent / "data_yolo"
 MAX_SIDE = 1024
 
 CLASSES = ["acne", "blackhead", "whitehead", "dark_spot", "pore", "wrinkle", "eye_bag", "redness", "dark_circle"]

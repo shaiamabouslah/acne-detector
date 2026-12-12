@@ -2,10 +2,12 @@
 __pycache__/
 *.pyc
 .pylibs/
+.venv/
 
 # Backend runtime data
 app/backend/app.db
 app/backend/uvicorn.log
+app/backend/backend.log
 app/backend/uploads/*
 !app/backend/uploads/.gitkeep
 /backend_server.log
