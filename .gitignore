@@ -63,6 +63,9 @@ yarn-error.*
 *.pem
 .env*.local
 
+# Claude Code's own local settings/launch config
+.claude/
+
 # test/coverage output
 .coverage
 coverage.xml
