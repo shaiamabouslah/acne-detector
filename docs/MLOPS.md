@@ -160,8 +160,8 @@ this environment.
 
 `.github/workflows/ci.yml`, three jobs: `lint` (ruff over
 `app/backend mlops orchestration` - the actively maintained code; the older
-repo-root notebook-generation scripts like `build_twostage.py` are
-deliberately excluded, not cleaned up), `test` (pytest with coverage,
+notebook-generation scripts under `training/` like `build_twostage.py`
+are deliberately excluded, not cleaned up), `test` (pytest with coverage,
 JUnit + coverage XML as artifacts), `pipeline` (`dvc dag` validates
 `dvc.yaml` parses and the graph is well-formed).
 

@@ -9,7 +9,7 @@ random offset, so the face occupies a known, shrunken fraction of the new
 frame - a direct, controlled simulation of "photographed from further back,
 off-center, with background." This changes the geometry (what the face-crop
 step targets) without blurring or compressing the image (which the existing
-degradation-robustness test in build_twostage.py already covers separately).
+degradation-robustness test in training/build_twostage.py already covers separately).
 Ground-truth boxes are transformed by the exact same affine mapping as the
 image, so recall scoring stays correct.
 
