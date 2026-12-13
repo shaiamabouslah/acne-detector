@@ -1,6 +1,5 @@
 # Local demo stack: the API plus a Prometheus scraping its /metrics. See
-# docs/MLOPS.md point 7. Not run here (Docker daemon unavailable in this
-# environment) - validated by review, not by a live `docker compose up`.
+# docs/MLOPS.md point 7.
 services:
   app:
     build:
@@ -10,6 +9,17 @@ services:
       - "8000:8000"
     env_file:
       - app/backend/.env
+    environment:
+      # Only needed the first time model_weights is empty - docker-entrypoint.sh
+      # uses these to dvc pull the real weights into the volume. Set them in
+      # your shell or a project-root .env (compose auto-loads that one for
+      # ${...} substitution - different from env_file above). Leave unset and
+      # the container still starts, just without real weights.
+      - DAGSHUB_USER=${DAGSHUB_USER:-}
+      - DAGSHUB_TOKEN=${DAGSHUB_TOKEN:-}
+    volumes:
+      # Model weights live here, not in the image - see Dockerfile/.dockerignore.
+      - model_weights:/app/app/backend/models
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
@@ -24,3 +34,6 @@ services:
       - "9090:9090"
     depends_on:
       - app
+
+volumes:
+  model_weights:

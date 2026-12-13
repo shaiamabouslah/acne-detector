@@ -1,0 +1,11 @@
+# Model weights are DVC-tracked and pulled into a volume at container start
+# (docker-entrypoint.sh) instead of being baked into the image - keeps the
+# image lean and rebuilds don't require re-shipping them. The .dvc pointer
+# files themselves (tiny text) still pass through, they're what the
+# entrypoint reads to know what to pull.
+app/backend/models/*.onnx
+app/backend/models/*.tflite
+
+.git
+__pycache__
+*.pyc
