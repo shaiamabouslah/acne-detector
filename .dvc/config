@@ -1,4 +1,8 @@
 [core]
-    remote = storage
+    remote = dagshub
 ['remote "storage"']
     url = C:/Users/HP/dvc-remote/skin-detector
+['remote "dagshub"']
+    url = https://dagshub.com/shaimabouslah/acne-detector.dvc
+    auth = basic
+    jobs = 2

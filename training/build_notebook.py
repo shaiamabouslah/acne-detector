@@ -154,9 +154,22 @@ Each candidate is one MLflow run (if MLflow is installed). Mosaic and colour aug
 code('''
 try:
     import mlflow
-    mlflow.set_tracking_uri(f"sqlite:///{(WORK / 'mlflow.db').as_posix()}")
-    mlflow.set_experiment("skin-detector")
+    # Shared tracking server (e.g. DagsHub) if its URI/credentials are available as
+    # Kaggle Secrets (Add-ons > Secrets: MLFLOW_TRACKING_URI, _USERNAME, _PASSWORD) -
+    # runs then land directly in the project's real MLflow, no manual backfill needed.
+    # Falls back to a throwaway local sqlite (this Kaggle session only) otherwise.
+    try:
+        from kaggle_secrets import UserSecretsClient
+        secrets = UserSecretsClient()
+        for key in ("MLFLOW_TRACKING_URI", "MLFLOW_TRACKING_USERNAME", "MLFLOW_TRACKING_PASSWORD"):
+            os.environ.setdefault(key, secrets.get_secret(key))
+    except Exception:
+        pass
+    tracking_uri = os.environ.get("MLFLOW_TRACKING_URI", "").strip() or f"sqlite:///{(WORK / 'mlflow.db').as_posix()}"
+    mlflow.set_tracking_uri(tracking_uri)
+    mlflow.set_experiment("skin-detector-detection" if "MLFLOW_TRACKING_URI" in os.environ else "skin-detector")
     MLFLOW_ON = True
+    print("MLflow tracking to:", tracking_uri)
 except Exception as e:
     MLFLOW_ON = False
     print("MLflow off:", type(e).__name__)

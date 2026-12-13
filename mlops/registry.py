@@ -1,13 +1,17 @@
 """MLflow Model Registry helpers: register a run's artifact as a model
 version, and set/move the alias that says which version is actually served.
+
+Same tracking-server selection as mlops/tracking.py: local sqlite unless
+MLFLOW_TRACKING_URI points at a shared (e.g. DagsHub-hosted) server.
 """
+import os
 from pathlib import Path
 
 import mlflow
 from mlflow.exceptions import MlflowException
 
 ROOT = Path(__file__).resolve().parent.parent
-mlflow.set_tracking_uri(f"sqlite:///{ROOT / 'mlflow.db'}")
+mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", "").strip() or f"sqlite:///{ROOT / 'mlflow.db'}")
 
 
 def register_version(name, run_id, artifact_path, description, tags=None):

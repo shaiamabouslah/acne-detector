@@ -5,7 +5,8 @@ import * as SecureStore from "expo-secure-store";
 // (same Wi-Fi network as the phone). Set EXPO_PUBLIC_API_HOST in app/mobile/.env to
 // your current LAN IP if it changes - no code edit needed. See .env.example.
 const LAN_HOST = process.env.EXPO_PUBLIC_API_HOST || "192.168.0.136";
-export const API_BASE = Platform.OS === "web" ? "http://localhost:8000" : `http://${LAN_HOST}:8000`;
+const API_PORT = process.env.EXPO_PUBLIC_API_PORT || "8000";
+export const API_BASE = Platform.OS === "web" ? `http://localhost:${API_PORT}` : `http://${LAN_HOST}:${API_PORT}`;
 
 const TOKEN_KEY = "skinapp_token";
 

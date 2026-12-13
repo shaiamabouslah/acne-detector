@@ -19,6 +19,11 @@ RUN pip install --no-cache-dir -r app/backend/requirements.txt
 COPY app/backend ./app/backend
 COPY app/knowledge_base.json ./app/knowledge_base.json
 
+# main.py imports mlops.monitoring at module load time (sys.path.insert up to
+# /app), so without this the container crashes before it can serve /health -
+# this is what was actually failing CD's smoke-test step.
+COPY mlops ./mlops
+
 ENV PYTHONUNBUFFERED=1
 WORKDIR /app/app/backend
 EXPOSE 8000

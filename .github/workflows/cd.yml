@@ -18,19 +18,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Real weights are DVC-tracked with a local-only remote right now (see
-      # docs/MLOPS.md point 1) - DVC_REMOTE_URL is not configured, so this
-      # step is a no-op today and the image serves without real ONNX
-      # weights (health check still passes; /scan would fail). Point this
-      # at a real remote (e.g. an S3 bucket) to make it do something.
-      - name: dvc pull (only if a real remote is configured)
-        if: env.DVC_REMOTE_URL != ''
+      # Real weights are DVC-tracked on DagsHub (remote "dagshub", see
+      # .dvc/config). Repository secrets: DAGSHUB_USER, DAGSHUB_TOKEN. Without
+      # them this step is skipped and the image serves without real ONNX
+      # weights (health check still passes; /scan would fail).
+      - name: Check DagsHub credentials
+        id: creds
         env:
-          DVC_REMOTE_URL: ${{ secrets.DVC_REMOTE_URL }}
+          DAGSHUB_USER: ${{ secrets.DAGSHUB_USER }}
+          DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
         run: |
-          pip install dvc
-          dvc remote modify storage url "$DVC_REMOTE_URL"
-          dvc pull || echo "dvc pull failed, continuing with the fallback image"
+          if [ -z "$DAGSHUB_USER" ] || [ -z "$DAGSHUB_TOKEN" ]; then
+            echo "::notice::DAGSHUB_USER / DAGSHUB_TOKEN secrets not set -- skipping dvc pull, image will serve without real weights."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: dvc pull from DagsHub
+        if: steps.creds.outputs.ready == 'true'
+        env:
+          DAGSHUB_USER: ${{ secrets.DAGSHUB_USER }}
+          DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
+        run: |
+          pip install dvc dvc[s3]==3.* 2>/dev/null || pip install dvc
+          DAGSHUB_USER=$(printf '%s' "$DAGSHUB_USER" | tr -d '[:space:]')
+          DAGSHUB_TOKEN=$(printf '%s' "$DAGSHUB_TOKEN" | tr -d '[:space:]')
+          code=$(curl -s -o /dev/null -w "%{http_code}" -u "$DAGSHUB_USER:$DAGSHUB_TOKEN" https://dagshub.com/api/v1/user)
+          if [ "$code" != "200" ]; then
+            echo "::error::DagsHub rejected the credentials (HTTP $code). DAGSHUB_USER has ${#DAGSHUB_USER} characters, DAGSHUB_TOKEN has ${#DAGSHUB_TOKEN} (a DagsHub token has 40)"
+            exit 1
+          fi
+          dvc remote modify --local dagshub auth basic
+          dvc remote modify --local dagshub user "$DAGSHUB_USER"
+          dvc remote modify --local dagshub password "$DAGSHUB_TOKEN"
+          dvc pull -r dagshub || echo "dvc pull failed, continuing with the fallback image"
 
       - name: Build image
         run: docker build -t skin-detector:ci .

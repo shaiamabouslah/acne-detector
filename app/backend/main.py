@@ -405,6 +405,18 @@ def chat(payload: ChatIn, user: User = Depends(auth.get_current_user), db: Sessi
             ).update({"title": _auto_title(payload.message)})
             db.commit()
 
+    # The mobile app resends the same scan_id on every message of a chat
+    # opened from a scan, not just the first reply - without this, a later,
+    # unrelated message (e.g. "j'ai la peau grasse") would keep re-pulling in
+    # every concern the scan ever detected (e.g. wrinkles), regardless of
+    # what the user is actually asking about in that turn.
+    if scan_concerns is not None:
+        prior_user_messages = db.query(ChatMessage).filter(
+            ChatMessage.conversation_id == conversation_id, ChatMessage.role == "user"
+        ).count()
+        if prior_user_messages > 0:
+            scan_concerns = None
+
     profile = {"age": user.age, "weight_kg": user.weight_kg, "skin_type": user.skin_type}
     reply = rag.answer(payload.message, scan_concerns, profile)
 

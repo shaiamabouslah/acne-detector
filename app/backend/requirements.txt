@@ -24,6 +24,8 @@ python-dotenv>=1.0.1
 # knowledge-base ingestion (PDF/text extraction + chunk embeddings for retrieval)
 pypdf>=5.1.0
 sentence-transformers>=3.3.1
+# lexical half of hybrid retrieval (combined with dense embeddings via RRF in retrieval.py)
+rank-bm25>=0.2.2
 # generation step of the RAG chatbot: Groq API (optional: rag.py falls back to
 # templates if GROQ_API_KEY is not set or the call fails). Pinned below 1.0 to
 # match the API surface used here (chat.completions.create).

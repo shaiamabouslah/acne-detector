@@ -2,14 +2,23 @@
 script and (later) orchestration flows. A tracking failure never breaks the
 caller - MLflow is for visibility, not a dependency the rest of the pipeline
 should fail on.
+
+Tracking server: local sqlite by default (offline, no setup needed), or a
+shared DagsHub-hosted MLflow server when MLFLOW_TRACKING_URI is set (in .env
+or CI), e.g.:
+
+  MLFLOW_TRACKING_URI=https://dagshub.com/<user>/<repo>.mlflow
+  MLFLOW_TRACKING_USERNAME=<dagshub user>
+  MLFLOW_TRACKING_PASSWORD=<dagshub token>
 """
+import os
 import subprocess
 from pathlib import Path
 
 import mlflow
 
 ROOT = Path(__file__).resolve().parent.parent
-mlflow.set_tracking_uri(f"sqlite:///{ROOT / 'mlflow.db'}")
+mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", "").strip() or f"sqlite:///{ROOT / 'mlflow.db'}")
 
 
 def _run(cmd):

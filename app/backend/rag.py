@@ -142,9 +142,17 @@ def _call_groq(system_prompt: str, user_content: str) -> str | None:
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_content},
             ],
-            max_tokens=500,
+            # gpt-oss-120b spends some of this budget on its own internal
+            # reasoning before the visible answer (see completion_tokens_details
+            # .reasoning_tokens on the response) - 500 was too tight once the
+            # facts block included several KB entries plus document chunks, and
+            # finish_reason=="length" was silently shipping answers cut off
+            # mid-sentence instead of falling back to the safe template.
+            max_tokens=1200,
             temperature=0.3,
         )
+        if resp.choices[0].finish_reason == "length":
+            return None
         return (resp.choices[0].message.content or "").strip()
     except Exception:
         return None
@@ -169,26 +177,35 @@ def _template_answer(message, hits, skin_type_hit=None, budget=None):
         return ("Je n'ai pas reconnu de problème de peau précis dans votre message. "
                 "Vous pouvez décrire ce que vous voyez (boutons, taches, rides, points noirs, sécheresse, "
                 "rougeurs...) ou faire un scan du visage pour une analyse.")
+    # Plain dashes, not markdown (**bold**, headers) - the chat UI renders this
+    # text as-is with no markdown parser, so markdown syntax used to show up as
+    # literal asterisks on screen instead of actual emphasis.
     parts = []
     for cid, entry in hits:
         tag = {"supported": "", "experimental": " (détection encore expérimentale)", "fair": ""}.get(entry["status"], "")
-        parts.append(
-            f"**{entry['label_fr']}{tag}**\n"
-            f"Symptômes : {entry.get('symptoms', '')}\n"
-            f"Causes probables : {entry['causes']}\n"
-            f"Conseils : {entry['care_general']}\n"
-            f"Routine suggérée — matin : {entry['routine']['matin']} ; soir : {entry['routine']['soir']}"
-            f"{_budget_line(entry, budget)}"
-            f"{_medication_line(entry)}\n"
-            f"À noter : {entry['warning']}"
-            f"{(' ' + entry['consequences']) if entry.get('consequences') else ''}"
-        )
+        lines = [f"{entry['label_fr']}{tag} :"]
+        if entry.get("symptoms"):
+            lines.append(f"- Symptômes : {entry['symptoms']}")
+        lines.append(f"- Causes probables : {entry['causes']}")
+        lines.append(f"- Conseils : {entry['care_general']}")
+        lines.append(f"- Routine matin : {entry['routine']['matin']}")
+        lines.append(f"- Routine soir : {entry['routine']['soir']}")
+        budget_line = _budget_line(entry, budget).strip()
+        if budget_line:
+            lines.append(f"- {budget_line}")
+        medication_line = _medication_line(entry).strip()
+        if medication_line:
+            lines.append(f"- {medication_line}")
+        note = entry["warning"] + ((" " + entry["consequences"]) if entry.get("consequences") else "")
+        lines.append(f"- À noter : {note}")
+        parts.append("\n".join(lines))
     if skin_type_hit:
         sid, s_entry = skin_type_hit
         parts.append(
-            f"**Votre type de peau : {s_entry['label_fr']}**\n"
-            f"Comment le reconnaître : {s_entry['symptoms']}\n"
-            f"Routine suggérée — matin : {s_entry['routine']['matin']} ; soir : {s_entry['routine']['soir']}"
+            f"Votre type de peau : {s_entry['label_fr']} :\n"
+            f"- Comment le reconnaître : {s_entry['symptoms']}\n"
+            f"- Routine matin : {s_entry['routine']['matin']}\n"
+            f"- Routine soir : {s_entry['routine']['soir']}"
         )
     return "\n\n".join(parts) + f"\n\n{KB['disclaimer']}"
 
@@ -209,16 +226,25 @@ def _profile_line(profile: dict | None) -> str:
     return f"Profil utilisateur : {', '.join(bits)}." if bits else ""
 
 
-def answer(message: str, scan_concerns=None, profile: dict | None = None):
+def answer(message: str, scan_concerns=None, profile: dict | None = None) -> str:
+    reply, _facts = answer_with_context(message, scan_concerns, profile)
+    return reply
+
+
+def answer_with_context(message: str, scan_concerns=None, profile: dict | None = None) -> tuple[str, list[str]]:
+    """Same as answer(), but also returns the exact fact lines handed to the
+    LLM as context - used by rag_faithfulness_eval.py to score the generated
+    reply against what it was actually grounded on, not a guess at it."""
     hits = retrieve(message, scan_concerns)
     skin_type_hit = retrieve_skin_type(message, profile)
     budget = detect_budget(message)
     chunks = retrieval.retrieve_chunks(message)
     template = _template_answer(message, hits, skin_type_hit, budget)
     if not (hits or skin_type_hit or chunks):
-        return template
+        return template, []
 
     fact_lines = []
+    n_routines = (1 if skin_type_hit else 0)
     for _, e in hits:
         line = f"- {e['label_fr']}: symptômes: {e.get('symptoms', '')} ; causes: {e['causes']} ; conseils: {e['care_general']}"
         if e.get("consequences"):
@@ -228,6 +254,9 @@ def answer(message: str, scan_concerns=None, profile: dict | None = None):
             line += f" ; conseil budget ({budget}): {tip}"
         if e.get("medication_notes") and not e["medication_notes"].startswith("Aucune"):
             line += f" ; attention médicaments: {e['medication_notes']}"
+        if e.get("routine"):
+            line += f" ; routine matin: {e['routine']['matin']} ; routine soir: {e['routine']['soir']}"
+            n_routines += 1
         fact_lines.append(line)
     if skin_type_hit:
         sid, s_entry = skin_type_hit
@@ -240,6 +269,16 @@ def answer(message: str, scan_concerns=None, profile: dict | None = None):
     facts = "\n".join(fact_lines)
     profile_line = _profile_line(profile)
 
+    routine_instruction = (
+        "Les faits peuvent contenir plusieurs routines (une par problème de peau et/ou par type de peau). "
+        "Combine-les en une seule routine matin et une seule routine soir cohérentes : regroupe les étapes "
+        "communes au lieu de les répéter, ordonne-les logiquement (nettoyage, traitements ciblés, hydratation, "
+        "protection solaire le matin), et si deux routines se contredisent sur une même étape, garde la version "
+        "la plus douce et mentionne brièvement l'ajustement. N'ajoute aucune étape, ingrédient ou produit qui ne "
+        "figure pas explicitement dans les routines fournies - ta seule marge de manœuvre est l'ordre et le "
+        "regroupement, jamais le contenu. "
+    ) if n_routines > 1 else ""
+
     system_prompt = (
         f"Tu es {ASSISTANT_NAME}, une assistante qui explique des problèmes de peau de façon claire, "
         "bienveillante et prudente, en français, sans poser de diagnostic médical. Base ta réponse en priorité "
@@ -248,6 +287,7 @@ def answer(message: str, scan_concerns=None, profile: dict | None = None):
         "s'il est fourni (âge, type de peau, poids) et à son budget si mentionné, sans jamais le citer comme un "
         "diagnostic. Signale les cautions médicamenteuses si elles sont fournies dans les faits. N'invente "
         "jamais de nom de marque, de produit précis ou de fait qui ne figure pas dans les faits fournis. "
+        f"{routine_instruction}"
         "Réponds une seule fois, en 2 à 3 phrases maximum (sois concise), puis arrête-toi : jamais de "
         "commentaire sur ta propre réponse, jamais de tour de conversation supplémentaire. Dès que tu "
         "nommes plusieurs choses (étapes, produits, conseils, ingrédients...), mets-les en liste à puces "
@@ -258,11 +298,11 @@ def answer(message: str, scan_concerns=None, profile: dict | None = None):
 
     generated = _call_groq(system_prompt, user_content)
     if not generated:
-        return template
+        return template, fact_lines
     generated = re.sub(r"\n{3,}", "\n\n", generated)
     if len(generated) < 20 or _looks_like_refusal(generated):
-        return template
-    return generated + f"\n\n{KB['disclaimer']}"
+        return template, fact_lines
+    return generated + f"\n\n{KB['disclaimer']}", fact_lines
 
 
 _REFUSAL_PATTERNS = (

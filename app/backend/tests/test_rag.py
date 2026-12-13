@@ -96,7 +96,9 @@ def test_template_answer_includes_routine_and_disclaimer():
     hits = rag.retrieve("j'ai de l'acné", None)
     out = rag._template_answer("j'ai de l'acné", hits, None, None)
     assert "Acné" in out
-    assert "Routine suggérée" in out
+    assert "Routine matin" in out
+    assert "Routine soir" in out
+    assert "**" not in out
     assert rag.KB["disclaimer"] in out
 
 

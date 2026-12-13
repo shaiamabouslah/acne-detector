@@ -9,3 +9,10 @@ ruff>=0.8.0
 pytest-cov>=6.0.0
 opencv-python-headless>=4.10.0
 scipy>=1.14.0
+
+# RAG generation-quality eval (mlops/rag_faithfulness_eval.py): RAGAS needs an
+# OpenAI-SDK-shaped client, so it talks to Groq via its OpenAI-compatible
+# endpoint rather than the groq SDK directly (ragas.llms.llm_factory only
+# recognizes openai.OpenAI/AsyncOpenAI instances).
+ragas>=0.4.0
+openai>=1.0.0
