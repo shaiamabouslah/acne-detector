@@ -7,7 +7,6 @@ Skin Detector is a facial skin-analysis project with:
 - An Expo/React Native mobile and web client.
 - A retrieval-augmented assistant ("Sasha") that explains skin concerns in French, grounded in a hand-written knowledge base plus any source documents you add, and generated with the Groq API.
 
-> This project is for educational and demonstration purposes only. It is not a medical diagnostic tool.
 
 ## Features
 
